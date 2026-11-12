@@ -1,0 +1,28 @@
+# Local development only. Production: API on the GCP VM, Postgres on its own Oracle VM.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: glint
+      POSTGRES_PASSWORD: glint
+      POSTGRES_DB: glint
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://glint:glint@postgres:5432/glint?sslmode=disable
+      WEB_ORIGIN: http://localhost:3000
+    ports:
+      - "8787:8787"
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
