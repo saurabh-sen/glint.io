@@ -1,0 +1,11 @@
+<!-- @dsCard group="Actions" height=96 subtitle="Primary, secondary, danger" -->
+<div class="row"><button class="btn pri">Run <kbd>⏎</kbd></button><button class="btn">Allow all</button><button class="btn">Skip</button><button class="btn danger">Stop</button></div>
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--surface); }
+  .btn { font: 600 13px var(--font-system); padding: 7px 14px; border-radius: var(--glint-radius-sm); border: 1px solid var(--line); background: var(--surface-raised); color: var(--text); cursor: pointer; }
+  .btn.pri { background: var(--accent); border-color: transparent; color: var(--glint-paper-0); }
+  [data-theme="dark"] .btn.pri, :root:not([data-theme]) .btn.pri { color: var(--glint-on-cyan); }
+  .btn.danger { color: var(--glint-bad); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  kbd { font: 10px var(--font-mono); opacity: .7; margin-left: 4px; }
+</style>

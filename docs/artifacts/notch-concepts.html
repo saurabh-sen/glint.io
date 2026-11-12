@@ -1,0 +1,330 @@
+<title>Glint Notch Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of concept "screens" (a Mac menu bar with the real notch proportions), each with its verdict beside it. */
+:root {
+  --bg: #f4f6f7; --fg: #0d1517; --muted: #5a6a6e; --line: #d9e1e3; --card: #ffffff;
+  --cyan: #24c8db; --yellow: #ffc131; --cyan-ink: #0b7f8c;
+  --ok: #34d399; --warn: #ffc131; --bad: #ff5f57;
+  --display: "Geist", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b1012; --fg: #e8f1f2; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0b1012; --fg: #e8f1f2; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 44px; }
+header { display: grid; gap: 10px; max-width: 68ch; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan-ink); }
+h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.08; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: 22px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h3 { font-size: 13px; margin: 0; font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+p { margin: 0; }
+.lead { color: var(--muted); font-size: 16px; }
+
+/* Scenario switcher */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding: 10px 0; background: var(--bg); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.controls .label { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-right: 4px; }
+.chip { font: 500 13px var(--display); border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan-ink); }
+.chip:focus-visible, .screen:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.chip.act { margin-left: auto; }
+
+/* Concept block */
+.concept { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.concept-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; }
+.tag { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.tag.rec { border-color: var(--cyan); color: var(--cyan-ink); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 28px; }
+.notes ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; color: var(--fg); font-size: 14px; }
+.notes li::marker { color: var(--muted); }
+
+/* ---------- the mock Mac screen (always dark: it is the user's desktop) ---------- */
+.screen-frame { width: 100%; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); }
+.screen { --s: 1; position: relative; width: 760px; height: 400px; transform: scale(var(--s)); transform-origin: top left;
+  background: radial-gradient(120% 90% at 20% 110%, #3d6b77 0%, #1d2c39 45%, #10161f 100%); overflow: hidden; outline: none; }
+.menubar { position: absolute; inset: 0 0 auto; height: 32px; background: rgba(20, 26, 32, .55); backdrop-filter: blur(14px);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font: 500 12.5px var(--mac); color: #e9eef0; }
+.menubar .l, .menubar .r { display: flex; gap: 16px; align-items: center; }
+.menubar .r { color: #cfd7da; font-weight: 400; }
+.hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 12px var(--mac); color: rgba(255,255,255,.55); }
+
+/* The island: starts as the 179 × 32 notch. Size, radius and glow animate; content is laid out at its final size. */
+.island { position: absolute; top: 0; left: 50%; width: var(--w, 179px); height: var(--h, 32px); transform: translateX(-50%);
+  border-radius: 0 0 var(--r, 10px) var(--r, 10px); background: #000; color: #f2f6f7; font-family: var(--mac); cursor: default;
+  transition: width .44s var(--spring), height .44s var(--spring), border-radius .44s var(--spring), box-shadow .5s ease;
+  box-shadow: -5px 2px 12px rgba(36,200,219,.55), 5px 2px 12px rgba(255,217,122,.5), 0 0 0 1px rgba(150,210,200,.35); z-index: 2; }
+.island.mood-pending { box-shadow: 0 2px 14px rgba(255,193,49,.7), 0 0 0 1px rgba(255,193,49,.6); }
+.island.mood-ok { box-shadow: 0 2px 14px rgba(52,211,153,.65), 0 0 0 1px rgba(52,211,153,.55); }
+.island.open { box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+.island .clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.island .content { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: var(--cw, 179px); opacity: 0; transition: opacity .18s ease; }
+.island.open .content { opacity: 1; transition: opacity .26s ease .1s; }
+.island .compact { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; transition: opacity .2s ease; }
+.island.open .compact { opacity: 0; }
+
+/* compact ears */
+.ear { display: flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ring { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,193,49,.25); border-top-color: var(--yellow); animation: spin 1s linear infinite; }
+.ring.ok { border: none; background: var(--ok); width: 9px; height: 9px; animation: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.below { position: absolute; top: 100%; left: 0; right: 0; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 10.5px; }
+
+/* rows shared by concepts */
+.sec { padding: 4px 14px 2px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #7f9296; display: flex; justify-content: space-between; }
+.row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 12px; margin: 0 6px; }
+.row:hover { background: rgba(255,255,255,.06); }
+.row .t { min-width: 0; }
+.row .h { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .s { font-size: 11.5px; color: #8fa2a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
+.row .meta { font-size: 11px; color: #8fa2a6; font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+.need { background: rgba(255,193,49,.09); border: 1px solid rgba(255,193,49,.28); }
+.btns { display: flex; gap: 6px; }
+.b { font: 600 11.5px var(--mac); border-radius: 8px; padding: 5px 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #eef4f5; cursor: pointer; }
+.b.pri { background: var(--cyan); border-color: transparent; color: #03181b; }
+.b kbd { font: 10px var(--mono); opacity: .7; margin-left: 4px; }
+.cmd { font: 11px var(--mono); color: #cfe9ec; background: rgba(36,200,219,.08); border-radius: 6px; padding: 4px 7px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 3px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, var(--cyan), var(--yellow)); border-radius: 3px; animation: prog 2.2s ease-in-out infinite; }
+@keyframes prog { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px 12px; font-size: 11.5px; color: #8fa2a6; }
+.empty { padding: 14px 16px 16px; font-size: 13px; color: #b9c8cb; display: grid; gap: 4px; }
+.empty b { color: #f2f6f7; font-weight: 600; }
+
+/* Concept 3: card shelf */
+.shelf { display: flex; gap: 8px; overflow-x: auto; padding: 4px 12px 12px; scrollbar-width: none; }
+.card { flex: none; width: 150px; border-radius: 12px; background: rgba(255,255,255,.06); padding: 9px 10px; display: grid; gap: 4px; }
+.card .h { font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .s { font-size: 10.5px; color: #8fa2a6; }
+
+/* Concept 2: tabs */
+.tabs { display: flex; gap: 4px; padding: 2px 12px 6px; }
+.tab { font: 500 12px var(--mac); padding: 4px 10px; border-radius: 8px; color: #a9babd; }
+.tab.on { background: rgba(255,255,255,.1); color: #fff; }
+
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.principles div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.principles b { font-size: 14px; }
+.principles span { color: var(--muted); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) { .island, .island .content, .island .compact { transition-duration: .01s !important; } .ring, .bar i { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Glint · notch panel</span>
+    <h1>Three ways the notch can hold many tasks</h1>
+    <p class="lead">Each mock uses your real notch (179 × 32 pt) and the Glint cyan and yellow. Pick a scenario, then hover a notch (or tap it on a phone) to open it. They're ordered by my recommendation.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Scenario">
+    <span class="label">Scenario</span>
+    <button class="chip" data-scn="empty" id="scn-empty">No tasks</button>
+    <button class="chip" data-scn="one" id="scn-one">1 running</button>
+    <button class="chip" data-scn="busy" id="scn-busy" aria-pressed="true">Busy: 7 tasks</button>
+    <button class="chip act" id="finish">Simulate a task finishing</button>
+  </div>
+
+  <section class="concept" id="c1">
+    <div class="concept-head"><h2>1 · Live Island</h2><span class="tag rec">Recommended</span></div>
+    <div class="screen-frame"><div class="screen" tabindex="0" data-concept="island"></div></div>
+    <div class="notes">
+      <div><h3>How it behaves</h3><ul>
+        <li>Collapsed, the notch grows small "ears": a progress ring on the left, a count on the right. You can read it at a glance without hovering.</li>
+        <li>When a task finishes, it <i>peeks</i>: it widens for 3 s to show the answer's headline, then settles back.</li>
+        <li>On hover it opens into a list that's as tall as its content, capped at 340 pt. Sections are ordered by urgency: Needs you, Running, Done.</li>
+      </ul></div>
+      <div><h3>Why it works</h3><ul>
+        <li>Confirm and Cancel sit right in the row, with <kbd>⏎</kbd> and <kbd>⎋</kbd> shortcuts. No drill-down to approve a command.</li>
+        <li>Running rows show the live step (the actual command) and a progress shimmer.</li>
+        <li>Finished work folds into one line ("3 done · 1 failed") until you ask for it.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="concept" id="c2">
+    <div class="concept-head"><h2>2 · Drop Sheet</h2><span class="tag">Most room</span></div>
+    <div class="screen-frame"><div class="screen" tabindex="0" data-concept="sheet"></div></div>
+    <div class="notes">
+      <div><h3>How it behaves</h3><ul>
+        <li>The notch drops into a wide sheet, like Control Center, with <i>Active</i> and <i>Done</i> tabs.</li>
+        <li>Each task is a two-line card. Clicking one slides its steps and result in from the right.</li>
+      </ul></div>
+      <div><h3>Trade-offs</h3><ul>
+        <li>Best for long histories and reading results. It doesn't need a peek or ears.</li>
+        <li>Heavier: it always covers more of the screen, and the collapsed notch tells you less.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="concept" id="c3">
+    <div class="concept-head"><h2>3 · Card Shelf</h2><span class="tag">Keeps the wide shape</span></div>
+    <div class="screen-frame"><div class="screen" tabindex="0" data-concept="shelf"></div></div>
+    <div class="notes">
+      <div><h3>How it behaves</h3><ul>
+        <li>A short, wide strip under the notch with one card per task, scrolling sideways.</li>
+        <li>The strip never grows taller, so it covers very little of the screen.</li>
+      </ul></div>
+      <div><h3>Trade-offs</h3><ul>
+        <li>Good up to about 4 tasks. Beyond that, sideways scrolling hides work, and you can't scan a column.</li>
+        <li>No room for confirmations inside a card, so approving needs a second view.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="concept">
+    <h2>UX rules I'd apply whichever you pick</h2>
+    <div class="principles">
+      <div><b>Hover intent, not hover</b><span>Open after 120 ms of resting on the notch, so passing to the menu bar doesn't flash it open.</span></div>
+      <div><b>Pin by clicking</b><span>A click keeps it open while you read. Leaving the notch won't close a pinned panel; ⎋ or a second click does.</span></div>
+      <div><b>Urgency order</b><span>Needs you → Running → Failed → Done. Whatever needs action is always the first row.</span></div>
+      <div><b>One-line answers</b><span>Every finished row shows the answer itself ("2.1 GB"), with copy on click. Details only when asked.</span></div>
+      <div><b>Height follows content</b><span>One task is a small panel and seven is a taller one, up to a cap. It never shows an empty black box.</span></div>
+      <div><b>Keyboard first</b><span>⌥Space opens it pinned; ↑↓ move between rows, ⏎ confirms, ⌫ clears finished.</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const NOTCH = { w: 179, h: 32 };
+const SCENARIOS = {
+  empty: [],
+  one: [
+    { id: "r1", st: "run", h: "Finding large files in Downloads", step: "du -sh ~/Downloads/* | sort -h", t: "0:12" },
+  ],
+  busy: [
+    { id: "n1", st: "need", h: "Install packages for glint", step: "pnpm install", where: "~/personal/projects/glint" },
+    { id: "r1", st: "run", h: "Finding large files in Downloads", step: "du -sh ~/Downloads/* | sort -h", t: "0:12" },
+    { id: "r2", st: "run", h: "Summarise README changes", step: "read_file README.md", t: "0:04" },
+    { id: "d1", st: "ok", h: "Downloads uses 2.1 GB", step: "Most of it is 3 .dmg installers", t: "2m" },
+    { id: "d2", st: "ok", h: "Renamed 14 screenshots by date", step: "~/Desktop/Screenshots", t: "6m" },
+    { id: "d3", st: "ok", h: "Added .gitignore to glint", step: "node_modules, target, .env", t: "9m" },
+    { id: "f1", st: "bad", h: "Couldn't build the desktop app", step: "cargo: linker `cc` not found", t: "12m" },
+  ],
+};
+let scenario = "busy";
+let peek = null; // { text } while a finished task is peeking
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const tasks = () => SCENARIOS[scenario];
+const count = (st) => tasks().filter((t) => t.st === st).length;
+
+function row(t) {
+  if (t.st === "need") return `<div class="row need"><span class="dot warn"></span><div class="t"><div class="h">${esc(t.h)}</div><div class="cmd">$ ${esc(t.step)}</div></div>
+    <div class="btns"><button class="b pri">Run<kbd>⏎</kbd></button><button class="b">Skip<kbd>⎋</kbd></button></div></div>`;
+  if (t.st === "run") return `<div class="row"><span class="ring" style="width:12px;height:12px"></span><div class="t"><div class="h">${esc(t.h)}</div><div class="s">${esc(t.step)}</div><div class="bar"><i></i></div></div><span class="meta">${t.t}</span></div>`;
+  return `<div class="row"><span class="dot ${t.st === "ok" ? "ok" : "bad"}"></span><div class="t"><div class="h">${esc(t.h)}</div><div class="s">${esc(t.step)}</div></div><span class="meta">${t.t}</span></div>`;
+}
+
+/* ---------- concept renderers: each returns { compact, content, width, mood, below } ---------- */
+const RENDER = {
+  island() {
+    const list = tasks(), need = list.filter((t) => t.st === "need"), run = list.filter((t) => t.st === "run");
+    const done = list.filter((t) => t.st === "ok" || t.st === "bad");
+    const active = need.length + run.length;
+    let compact = "", width = NOTCH.w, mood = "idle", below = "";
+    if (peek) { width = 330; mood = "ok"; compact = `<span class="ear"><span class="ring ok"></span></span><span class="ear" style="flex:1;justify-content:center;font-weight:600">${esc(peek)}</span><span class="ear">✓</span>`; }
+    else if (active) { width = NOTCH.w + 92; mood = "pending";
+      compact = `<span class="ear"><span class="ring"></span>${need.length ? '<span style="color:var(--yellow)">needs you</span>' : ""}</span><span class="ear">${active}</span>`; }
+    let content = "";
+    if (!list.length) content = `<div class="empty"><b>Nothing running</b>Press ⌥Space and ask Glint to do something on your Mac.</div>`;
+    else {
+      if (need.length) content += `<div class="sec"><span>Needs you</span></div>${need.map(row).join("")}`;
+      if (run.length) content += `<div class="sec"><span>Running</span><span>${run.length}</span></div>${run.map(row).join("")}`;
+      if (done.length) content += `<div class="sec"><span>Done</span><span><span class="dot ok"></span> ${done.filter((t) => t.st === "ok").length} &nbsp;<span class="dot bad"></span> ${done.filter((t) => t.st === "bad").length} failed</span></div>${done.slice(0, 3).map(row).join("")}`;
+      content += `<div class="foot"><span>${list.length} tasks</span><span>Clear finished ⌫</span></div>`;
+    }
+    return { compact, content, width, mood, below, openWidth: 440, max: 340 };
+  },
+  sheet() {
+    const list = tasks(), active = list.filter((t) => t.st === "need" || t.st === "run"), done = list.filter((t) => t.st === "ok" || t.st === "bad");
+    const content = !list.length ? `<div class="empty"><b>No tasks yet</b>Press ⌥Space and ask Glint to do something on your Mac.</div>`
+      : `<div class="tabs"><span class="tab on">Active ${active.length}</span><span class="tab">Done ${done.length}</span><span class="tab" style="margin-left:auto">New task ⌥Space</span></div>${active.map(row).join("")}${active.length ? "" : '<div class="empty">Nothing active.</div>'}<div style="height:10px"></div>`;
+    const below = active.length ? `<span style="color:var(--yellow)">${active.length} pending task${active.length === 1 ? "" : "s"}</span>` : "";
+    return { compact: "", content, width: NOTCH.w, mood: active.length ? "pending" : "idle", below, openWidth: 560, max: 380, minH: 300 };
+  },
+  shelf() {
+    const list = tasks();
+    const card = (t) => `<div class="card"><span>${t.st === "run" ? '<span class="ring" style="display:inline-block;width:10px;height:10px;vertical-align:-1px"></span>' : `<span class="dot ${t.st === "ok" ? "ok" : t.st === "bad" ? "bad" : "warn"}"></span>`}</span><div class="h">${esc(t.h)}</div><div class="s">${t.st === "need" ? "Tap to review" : t.t ?? ""}</div></div>`;
+    const content = !list.length ? `<div class="empty"><b>No tasks yet</b>Press ⌥Space to start one.</div>` : `<div class="shelf">${list.map(card).join("")}</div>`;
+    const active = count("need") + count("run");
+    return { compact: "", content, width: NOTCH.w, mood: active ? "pending" : "idle", below: active ? `<span style="color:var(--yellow)">${active} pending</span>` : "", openWidth: 573, max: 102 + 40, fixedH: list.length ? 132 : 102 };
+  },
+};
+
+/* ---------- mount ---------- */
+const screens = [...document.querySelectorAll(".screen")];
+const state = new Map(); // screen -> { open }
+
+function build(screen) {
+  screen.innerHTML = `<div class="menubar"><div class="l"><b></b><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></div><div class="r"><span>⌥</span><span>Wed 11 Nov 11:42 PM</span></div></div>
+    <div class="island"><div class="clip"><div class="compact"></div><div class="content"></div></div><div class="below"></div></div>
+    <div class="hint">Hover the notch</div>`;
+  const island = screen.querySelector(".island");
+  const st = { open: false, pinned: false, timer: null };
+  state.set(screen, st);
+  const open = (v) => { clearTimeout(st.timer); st.timer = setTimeout(() => { st.open = v; paint(screen); }, v ? 120 : 220); };
+  island.addEventListener("mouseenter", () => open(true));
+  island.addEventListener("mouseleave", () => { if (!st.pinned) open(false); });
+  const toggle = () => { clearTimeout(st.timer); st.pinned = !st.pinned; st.open = st.pinned; paint(screen); };
+  screen.addEventListener("click", (e) => { if (e.target.closest(".island") && !e.target.closest(".b")) toggle(); });
+  screen.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } if (e.key === "Escape") { st.pinned = false; st.open = false; paint(screen); } });
+}
+
+function paint(screen) {
+  const st = state.get(screen), r = RENDER[screen.dataset.concept]();
+  const island = screen.querySelector(".island"), content = island.querySelector(".content");
+  island.querySelector(".compact").innerHTML = r.compact;
+  content.innerHTML = r.content;
+  island.querySelector(".below").innerHTML = st.open ? "" : r.below;
+  island.className = `island mood-${r.mood}${st.open ? " open" : ""}`;
+  content.style.setProperty("--cw", `${r.openWidth}px`);
+  content.style.paddingTop = `${NOTCH.h + 4}px`;
+  let w = r.width, h = NOTCH.h, rad = 10;
+  if (st.open) {
+    w = r.openWidth;
+    h = r.fixedH ?? Math.min(r.max, Math.max(r.minH ?? 0, content.scrollHeight));
+    rad = 22;
+  }
+  island.style.setProperty("--w", `${w}px`);
+  island.style.setProperty("--h", `${h}px`);
+  island.style.setProperty("--r", `${rad}px`);
+  screen.querySelector(".hint").textContent = st.pinned ? "Pinned · click the notch or press Esc to close" : st.open ? "Move away to close · click to pin" : "Hover or tap the notch";
+}
+
+function fit() {
+  for (const s of screens) {
+    const frame = s.parentElement, k = Math.min(1, frame.clientWidth / 760);
+    s.style.setProperty("--s", k);
+    s.style.width = `${frame.clientWidth / k}px`; // fill the frame; the island stays at real size, centred
+    frame.style.height = `${400 * k}px`;
+  }
+}
+
+screens.forEach(build);
+const paintAll = () => screens.forEach(paint);
+document.querySelectorAll("[data-scn]").forEach((b) => b.addEventListener("click", () => {
+  scenario = b.dataset.scn;
+  document.querySelectorAll("[data-scn]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  paintAll();
+}));
+let peekTimer;
+document.getElementById("finish").addEventListener("click", () => {
+  peek = "Downloads uses 2.1 GB";
+  paintAll();
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => { peek = null; paintAll(); }, 3000);
+});
+window.addEventListener("resize", fit);
+fit();
+paintAll();
+</script>

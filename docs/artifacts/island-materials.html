@@ -1,0 +1,174 @@
+<title>Glint Island Materials</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one large mock desktop (busy wallpaper + a window behind) so the glass has something to bend; controls above, notes below. */
+:root {
+  --bg: #f3f5f6; --fg: #0e1517; --muted: #5b6b6f; --line: #d8e0e2; --card: #fff;
+  --cyan: #24c8db; --yellow: #ffc131; --cyan-ink: #0b7f8c; --ok: #34d399; --bad: #ff5f57;
+  --display: "Geist", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b1012; --fg: #e7f0f1; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0b1012; --fg: #e7f0f1; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--display); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 36px 64px; }
+.wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 8px; max-width: 70ch; }
+.eyebrow { font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan-ink); }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.group .label { font: 12px var(--mono); color: var(--muted); margin-right: 2px; }
+.chip { font: 500 13px var(--display); border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan-ink); }
+.chip:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* ---------- mock desktop (always a dark-ish photo-like wallpaper) ---------- */
+.frame { width: 100%; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); }
+.desk { --s: 1; position: relative; width: 1000px; height: 520px; transform: scale(var(--s)); transform-origin: top left; overflow: hidden;
+  background:
+    radial-gradient(38% 50% at 18% 30%, #ff8a5c 0%, transparent 70%),
+    radial-gradient(34% 46% at 82% 22%, #3fd0e8 0%, transparent 70%),
+    radial-gradient(40% 55% at 60% 85%, #7b5cff 0%, transparent 72%),
+    radial-gradient(30% 40% at 35% 75%, #ffd166 0%, transparent 70%),
+    linear-gradient(160deg, #1b2a4a, #3a1f3d 55%, #0f2b2f); }
+.stripes { position: absolute; inset: 0; background: repeating-linear-gradient(105deg, rgba(255,255,255,.07) 0 2px, transparent 2px 46px); }
+.menubar { position: absolute; inset: 0 0 auto; height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font: 500 12.5px var(--mac); color: #fff; background: rgba(10,14,20,.25); backdrop-filter: blur(20px); z-index: 1; }
+.menubar div { display: flex; gap: 18px; }
+.win { position: absolute; left: 60px; top: 150px; width: 420px; height: 250px; border-radius: 14px; background: #f7f7f5; color: #1d2327; padding: 18px 20px; font: 13px/1.5 var(--mac); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.win h4 { margin: 0 0 6px; font-size: 15px; }
+.win p { margin: 0 0 8px; color: #485258; }
+.win .bar { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #24c8db, #ffc131); width: 70%; margin-top: 10px; }
+
+/* ---------- the island ---------- */
+.island { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: var(--w); height: var(--h); border-radius: 0 0 var(--r) var(--r); z-index: 2; overflow: hidden;
+  font-family: var(--mac); color: #f4f8f9;
+  transition: width .44s var(--spring), height .44s var(--spring), border-radius .44s var(--spring), background .4s ease, box-shadow .4s ease, backdrop-filter .4s ease; }
+/* Solid: today's look */
+.m-solid .island { background: #000; box-shadow: -5px 2px 12px rgba(36,200,219,.5), 5px 2px 12px rgba(255,217,122,.45), 0 0 0 1px rgba(150,210,200,.3); }
+.m-solid .island.open { box-shadow: 0 22px 60px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); }
+/* Liquid Glass: blur + saturation of what's behind, a bright rim, a specular sweep, a soft inner glow */
+.m-clear .island, .m-tint .island {
+  backdrop-filter: blur(16px) saturate(185%) brightness(1.06); -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.06);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.55), inset 1px 0 0 rgba(255,255,255,.22), inset -1px 0 0 rgba(255,255,255,.22),
+    inset 0 -14px 28px -18px rgba(255,255,255,.55), inset 0 0 22px rgba(255,255,255,.07), 0 18px 46px rgba(0,0,0,.28); }
+.m-clear .island { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); }
+.m-tint .island { background: linear-gradient(180deg, rgba(12,16,20,.58), rgba(12,16,20,.42)); }
+.m-clear .island .txt, .m-clear .island .s, .m-clear .island .sec { text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.island .sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s ease;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.16) 45%, transparent 58%), radial-gradient(120% 60% at 50% 120%, rgba(36,200,219,.16), transparent 60%); }
+.m-clear .island .sheen, .m-tint .island .sheen { opacity: 1; }
+/* The camera housing stays black whatever the material. */
+.hw-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 179px; height: 32px; background: #000; border-radius: 0 0 10px 10px; z-index: 3; }
+.m-solid .hw-notch { display: none; }
+
+.compact { position: absolute; inset: 0 0 auto; height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity .2s; z-index: 4; }
+.island.open .compact { opacity: 0; }
+.ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,193,49,.3); border-top-color: var(--yellow); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ilabel { position: absolute; left: 0; right: 0; top: 32px; height: 20px; display: flex; justify-content: center; align-items: center; font-size: 10.5px; color: var(--yellow); transition: opacity .2s; }
+.island.open .ilabel { opacity: 0; }
+.content { position: absolute; top: 0; left: 50%; width: 720px; margin-left: -360px; padding: 36px 10px 8px; opacity: 0; transition: opacity .18s; }
+.island.open .content { opacity: 1; transition: opacity .26s .1s; }
+.sec { display: flex; justify-content: space-between; padding: 6px 12px 3px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: rgba(225,236,239,.66); }
+.row { display: grid; grid-template-columns: 14px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 12px; }
+.row:hover { background: rgba(255,255,255,.08); }
+.row .h { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .s { font-size: 11.5px; color: rgba(225,236,239,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mono { font-family: var(--mono); }
+.meta { font-size: 11px; color: rgba(225,236,239,.66); font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--yellow); }
+.need { background: rgba(255,193,49,.10); box-shadow: inset 0 0 0 1px rgba(255,193,49,.32); }
+.cmd { font: 11px var(--mono); background: rgba(36,200,219,.14); border-radius: 6px; padding: 3px 7px; margin-top: 4px; display: inline-block; }
+.btns { display: flex; gap: 6px; }
+.b { font: 600 11.5px var(--mac); border-radius: 8px; padding: 5px 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.1); color: #fff; }
+.b.pri { background: var(--cyan); border-color: transparent; color: #03181b; }
+.m-clear .b:not(.pri), .m-tint .b:not(.pri) { background: rgba(255,255,255,.14); backdrop-filter: blur(6px); }
+.prog { height: 2px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 6px; }
+.prog i { display: block; height: 100%; width: 38%; background: linear-gradient(90deg, var(--cyan), #ffd97a); animation: run 1.8s ease-in-out infinite; }
+@keyframes run { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
+.foot { display: flex; gap: 16px; padding: 8px 12px 6px; font-size: 11.5px; color: rgba(225,236,239,.66); }
+.foot span:first-child { margin-right: auto; }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.notes div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.notes b { font-size: 14px; } .notes span { color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .island, .content, .compact { transition-duration: .01s !important; } .ring, .prog i { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Glint · Live Island</span>
+    <h1>Solid or Liquid Glass</h1>
+    <p class="lead">The open island at its new size, 720 pt wide and 220–360 pt tall, on a busy desktop so you can see what the glass does. Switch the material and the state; hover the island to open and close it.</p>
+  </header>
+
+  <div class="controls">
+    <div class="group" role="group" aria-label="Material">
+      <span class="label">Material</span>
+      <button class="chip" id="m-solid" data-m="solid">Solid black</button>
+      <button class="chip" id="m-clear" data-m="clear" aria-pressed="true">Liquid Glass · clear</button>
+      <button class="chip" id="m-tint" data-m="tint">Liquid Glass · tinted</button>
+    </div>
+    <div class="group" role="group" aria-label="State">
+      <span class="label">State</span>
+      <button class="chip" id="s-closed" data-s="closed">Closed, working</button>
+      <button class="chip" id="s-open" data-s="open" aria-pressed="true">Open</button>
+    </div>
+  </div>
+
+  <div class="frame"><div class="desk m-clear" id="desk">
+    <div class="stripes"></div>
+    <div class="menubar"><div><b></b><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></div><div><span>⌥</span><span>Thu 12 Nov 10:24 AM</span></div></div>
+    <div class="win"><h4>Release notes.md</h4><p>Glint 0.2 moves every task into the notch. Commands that change files wait for your approval, and finished work shows its answer in one line.</p><p>Local model: qwen3:8b on Ollama.</p><div class="bar"></div></div>
+    <div class="island open" id="island">
+      <div class="sheen"></div>
+      <div class="compact"><span class="ring"></span><span class="txt">0:12</span></div>
+      <div class="ilabel">3 pending tasks</div>
+      <div class="content">
+        <div class="sec"><span>Needs you</span></div>
+        <div class="row need"><span class="dot warn"></span><div style="min-width:0"><div class="h txt">Install packages for glint</div><span class="cmd">$ pnpm install</span></div><div class="btns"><span class="b pri">Run ⏎</span><span class="b">Allow all</span><span class="b">Skip</span></div></div>
+        <div class="sec"><span>Running</span><span>2</span></div>
+        <div class="row"><span class="ring" style="width:11px;height:11px;border-width:1.5px"></span><div style="min-width:0"><div class="h txt">Find the largest files in Downloads</div><div class="s mono">du -sh ~/Downloads/* | sort -h</div><div class="prog"><i></i></div></div><span class="meta">0:12</span></div>
+        <div class="row"><span class="ring" style="width:11px;height:11px;border-width:1.5px"></span><div style="min-width:0"><div class="h txt">Summarise this week's README changes</div><div class="s mono">read_file ~/personal/projects/glint/README.md</div><div class="prog"><i></i></div></div><span class="meta">0:04</span></div>
+        <div class="sec"><span>Done</span><span><span class="dot ok" style="width:6px;height:6px"></span> 3 &nbsp; <span class="dot bad" style="width:6px;height:6px"></span> 1 failed</span></div>
+        <div class="row"><span class="dot ok"></span><div style="min-width:0"><div class="h txt">Downloads uses 2.1 GB</div><div class="s">Most of it is three .dmg installers you can delete.</div></div><span class="meta">2m</span></div>
+        <div class="foot"><span>Show all 4 finished</span><span>New task ⌥Space</span><span>Clear finished</span></div>
+      </div>
+    </div>
+    <div class="hw-notch"></div>
+  </div></div>
+
+  <div class="notes">
+    <div><b>Clear glass</b><span>Closest to macOS 27's Liquid Glass. The desktop shows through, bent and blurred. Text needs a light shadow on bright wallpapers.</span></div>
+    <div><b>Tinted glass</b><span>Same material with a dark tint: still feels glassy, but text reads cleanly over any wallpaper. My pick for a panel full of text.</span></div>
+    <div><b>In the app</b><span>A web view can't blur the desktop behind its window. The real version uses macOS's own glass view (NSGlassEffectView) behind the island, animated in step with it. The camera area stays black either way.</span></div>
+  </div>
+</div>
+
+<script>
+const desk = document.getElementById("desk"), island = document.getElementById("island");
+const state = { m: "clear", open: true };
+function paint() {
+  desk.className = `desk m-${state.m}`;
+  island.classList.toggle("open", state.open);
+  const content = island.querySelector(".content");
+  const [w, h, r] = state.open ? [720, Math.min(360, Math.max(220, content.scrollHeight)), 24] : [179 + 88, 52, 12];
+  island.style.setProperty("--w", `${w}px`); island.style.setProperty("--h", `${h}px`); island.style.setProperty("--r", `${r}px`);
+  document.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === state.m)));
+  document.querySelectorAll("[data-s]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.s === "open") === state.open)));
+}
+document.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => { state.m = b.dataset.m; paint(); }));
+document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { state.open = b.dataset.s === "open"; paint(); }));
+let t;
+island.addEventListener("mouseenter", () => { clearTimeout(t); t = setTimeout(() => { state.open = true; paint(); }, 120); });
+island.addEventListener("mouseleave", () => { clearTimeout(t); t = setTimeout(() => { state.open = false; paint(); }, 220); });
+function fit() { const f = desk.parentElement, k = Math.min(1, f.clientWidth / 1000); desk.style.setProperty("--s", k); desk.style.width = `${f.clientWidth / k}px`; f.style.height = `${520 * k}px`; }
+window.addEventListener("resize", fit); fit(); paint();
+</script>

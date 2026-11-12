@@ -1,0 +1,198 @@
+<title>Glint Radial Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<style>
+/* Layout: a grid of mock "screens" (same busy background), one radial style each; controls above switch the background. */
+:root {
+  --bg: #f3f5f6; --fg: #0e1517; --muted: #5b6b6f; --line: #d8e0e2; --card: #fff;
+  --cyan: #24c8db; --yellow: #ffd97a; --cyan-ink: #0b7f8c;
+  --display: "Geist", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b1012; --fg: #e7f0f1; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0b1012; --fg: #e7f0f1; --muted: #8fa1a5; --line: #1f2a2d; --card: #11181a; --cyan-ink: #5fdcea; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--display); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 56px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 8px; max-width: 70ch; }
+.eyebrow { font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan-ink); }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .label { font: 12px var(--mono); color: var(--muted); margin-right: 4px; }
+.chip { font: 500 13px var(--display); border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan-ink); }
+.chip:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { display: grid; gap: 2px; }
+figcaption b { font-size: 15px; }
+figcaption span { color: var(--muted); font-size: 13.5px; }
+.tag { font: 11px var(--mono); color: var(--cyan-ink); border: 1px solid var(--cyan); border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+
+/* ---------- mock screen (always a "desktop": its own colours) ---------- */
+.screen { position: relative; height: 340px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; }
+.bg-terminal { background: #1e2023; color: #d6d9dc; }
+.bg-terminal .txt { font: 13px/1.55 var(--mono); padding: 14px 16px; white-space: pre-wrap; opacity: .95; }
+.bg-page { background: #fbfbfa; color: #1f2427; }
+.bg-page .txt { font: 14px/1.6 Georgia, serif; padding: 18px 22px; }
+.bg-photo { background: radial-gradient(40% 50% at 20% 70%, #ff9a5c, transparent 70%), radial-gradient(40% 55% at 80% 30%, #3fd0e8, transparent 70%), radial-gradient(45% 60% at 60% 90%, #7b5cff, transparent 70%), linear-gradient(160deg, #1b2a4a, #3a1f3d 60%, #0f2b2f); }
+.bg-photo .txt { display: none; }
+
+/* ---------- the radial ---------- */
+.radial { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; margin: -140px 0 0 -140px; pointer-events: none; }
+.spot { position: absolute; inset: -70px; border-radius: 50%; opacity: 0; transition: opacity .3s ease;
+  background: radial-gradient(closest-side, rgba(0,0,0,.62), rgba(0,0,0,.45) 55%, transparent 100%);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); }
+.disc { position: absolute; left: 50%; top: 50%; width: 224px; height: 224px; margin: -112px 0 0 -112px; border-radius: 50%; opacity: 0; transform: scale(.94); transition: opacity .25s ease, transform .45s var(--bounce);
+  background: rgba(14,18,22,.34); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.14), inset 0 -18px 34px -22px rgba(255,255,255,.5), 0 16px 40px rgba(0,0,0,.35); }
+.disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(120deg, transparent 32%, rgba(255,255,255,.14) 46%, transparent 58%); }
+.ring { position: absolute; inset: 0; overflow: visible; }
+.track { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 2; stroke-linecap: round; }
+.glow { transform-origin: 140px 140px; transition: transform .46s var(--bounce); }
+.glow path { fill: none; stroke: var(--cyan); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(36,200,219,.9)) drop-shadow(0 0 10px rgba(36,200,219,.5)); }
+.glow.muted path { stroke: rgba(255,255,255,.65); filter: drop-shadow(0 0 4px rgba(255,255,255,.5)); }
+.b { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); transform: translate(var(--dx), var(--dy)); border-radius: 50%; display: grid; place-items: center; color: #eef4f5;
+  transition: width .38s var(--bounce), height .38s var(--bounce), margin .38s var(--bounce), box-shadow .25s ease, background .25s ease;
+  background: rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(170%); -webkit-backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.14), 0 6px 18px rgba(0,0,0,.25); }
+.b svg { transition: transform .38s var(--bounce); filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.b.on { box-shadow: inset 0 -1px 0 rgba(255,255,255,.6), inset 0 0 0 1.5px rgba(36,200,219,.8), 0 0 18px rgba(36,200,219,.5), 0 8px 22px rgba(0,0,0,.25); }
+.b.on svg { transform: scale(1.18); }
+.b.on.first svg { color: var(--yellow); }
+.b.soon { color: rgba(238,244,245,.6); }
+.b.soon.on { box-shadow: inset 0 -1px 0 rgba(255,255,255,.55), inset 0 0 0 1.5px rgba(255,255,255,.4), 0 8px 22px rgba(0,0,0,.25); }
+.hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); height: 24px; padding: 0 11px; border-radius: 12px; display: flex; gap: 5px; align-items: center; white-space: nowrap; font: 600 11px var(--mac); color: #eef4f5;
+  background: rgba(255,255,255,.08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 -1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.hub i { font-style: normal; font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
+
+/* variants */
+.v-spot .spot, .v-both .spot { opacity: 1; }
+.v-disc .disc, .v-both .disc { opacity: 1; transform: none; }
+/* inside a disc the features are wells: darker, inset, no separate glass */
+.v-disc .b, .v-both .b { background: rgba(0,0,0,.22); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 1px 3px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.18); }
+.v-disc .b.on, .v-both .b.on { background: rgba(36,200,219,.16); box-shadow: inset 0 0 0 1.5px rgba(36,200,219,.85), 0 0 18px rgba(36,200,219,.55), 0 6px 16px rgba(0,0,0,.3); }
+.v-disc .b.soon.on, .v-both .b.soon.on { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45), 0 6px 16px rgba(0,0,0,.3); }
+.v-disc .hub, .v-both .hub { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.v-disc .track, .v-both .track { stroke: rgba(255,255,255,.1); }
+@media (prefers-reduced-motion: reduce) { .b, .b svg, .glow, .disc { transition-duration: .01s !important; } }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.notes div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.notes b { font-size: 14px; } .notes span { color: var(--muted); font-size: 14px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Glint · radial menu</span>
+    <h1>Four looks for the radial</h1>
+    <p class="lead">The same three features (Glint, Notes, Dictation), at the app's real sizes, over a busy background. Move the pointer around each one: the circle is split into thirds, and the third you're in springs up and glows.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Background">
+    <span class="label">Behind it</span>
+    <button class="chip" data-bg="terminal" id="bg-terminal" aria-pressed="true">Terminal text</button>
+    <button class="chip" data-bg="page" id="bg-page">Light web page</button>
+    <button class="chip" data-bg="photo" id="bg-photo">Wallpaper</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="notes">
+    <div><b>Why today's feels odd</b><span>Nothing ties the bubbles together, so the text behind shows through every gap and the menu has no edge.</span></div>
+    <div><b>One glass disc</b><span>A single surface: it reads as one object, the background goes quiet behind it, and the features become places on it. In the app it's one native glass shape, which is also simpler.</span></div>
+    <div><b>Spotlight</b><span>Dims the screen in a soft circle that fades out, so there's no box edge. It works with either look, but covers more of what you were reading.</span></div>
+  </div>
+</div>
+
+<script>
+const VARIANTS = [
+  { id: "now", name: "Today", note: "Separate glass bubbles, nothing behind them." },
+  { id: "disc", name: "One glass disc", note: "One surface holds the three features as wells.", rec: true },
+  { id: "spot", name: "Bubbles + spotlight", note: "Today's bubbles, with a soft dimmed circle behind." },
+  { id: "both", name: "Disc + spotlight", note: "The most focused, and the heaviest." },
+];
+const ITEMS = [
+  { label: "Glint", soon: false, angle: 0, icon: '<svg viewBox="0 0 24 24" width="19" height="19"><path d="M12 2.5 14.1 9.9 21.5 12l-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1Z" fill="currentColor"/></svg>' },
+  { label: "Notes", soon: true, angle: 120, icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></svg>' },
+  { label: "Dictation", soon: true, angle: 240, icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>' },
+];
+const RING = 66, BUBBLE = 44, ACTIVE = 52, ARC = 98, C = 140;
+const TEXT = {
+  terminal: `notch is on screen (the screenshot above), the code builds and
+lints cleanly, and the 45 Rust tests pass.
+
+Not verified yet: the radial and pill inside a full-screen app.
+Checking them means sending keystrokes, and you're in a meeting.
+
+When you're free, please try this (or tell me and I'll run it):
+1. In a full-screen app, press ⌥Space. The radial should appear
+   right there, and the app should stay full screen.
+2. Press Enter and type. The text should go into the pill.
+3. Press Esc. The pill should close.
+$ cargo clippy --all-targets -- -D warnings
+    Finished \`dev\` profile [unoptimized + debuginfo]`,
+  page: `The ECB publishes euro reference rates every working day at around 16:00 CET. They are based on a regular daily concertation procedure between central banks across Europe, which normally takes place at 14:10 CET. The reference rates are published for information purposes only. Using them for transaction purposes is strongly discouraged. Over the past week the rupee traded in a narrow range as importers bought dollars ahead of the month-end, while exporters held back sales.`,
+};
+
+function arc(r, half) {
+  const p = (d) => { const a = d * Math.PI / 180; return `${(C + r * Math.sin(a)).toFixed(1)} ${(C - r * Math.cos(a)).toFixed(1)}`; };
+  return `M ${p(-half)} A ${r} ${r} 0 0 1 ${p(half)}`;
+}
+const SECTOR = arc(ARC, 60 - 7);
+
+const grid = document.getElementById("grid");
+const radials = [];
+for (const v of VARIANTS) {
+  const fig = document.createElement("figure");
+  fig.innerHTML = `<div class="screen bg-terminal" tabindex="0" aria-label="${v.name} preview"><div class="txt"></div>
+    <div class="radial v-${v.id}"><div class="spot"></div><div class="disc"></div>
+      <svg class="ring" viewBox="0 0 280 280">${ITEMS.map((it) => `<path class="track" d="${SECTOR}" transform="rotate(${it.angle} 140 140)"/>`).join("")}<g class="glow"><path d="${SECTOR}"/></g></svg>
+      ${ITEMS.map((it, i) => `<div class="b ${i === 0 ? "first" : ""} ${it.soon ? "soon" : ""}">${it.icon}</div>`).join("")}
+      <div class="hub"></div></div></div>
+    <figcaption><b>${v.name}${v.rec ? '<span class="tag">recommended</span>' : ""}</b><span>${v.note}</span></figcaption>`;
+  grid.appendChild(fig);
+  const r = { screen: fig.querySelector(".screen"), bubbles: [...fig.querySelectorAll(".b")], hub: fig.querySelector(".hub"), glow: fig.querySelector(".glow"), active: 0, rot: 0 };
+  radials.push(r);
+  r.screen.addEventListener("mousemove", (e) => {
+    const box = r.screen.getBoundingClientRect();
+    const dx = e.clientX - (box.left + box.width / 2), dy = e.clientY - (box.top + box.height / 2);
+    if (Math.hypot(dx, dy) < 16) return;
+    const deg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+    const i = Math.round(deg / 120) % 3;
+    if (i !== r.active) { r.active = i; paint(r); }
+  });
+  r.screen.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { r.active = (r.active + 1) % 3; paint(r); e.preventDefault(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { r.active = (r.active + 2) % 3; paint(r); e.preventDefault(); }
+  });
+  paint(r);
+}
+
+function paint(r) {
+  const target = ITEMS[r.active].angle;
+  r.rot = r.rot + ((((target - r.rot) % 360) + 540) % 360) - 180;
+  r.glow.style.transform = `rotate(${r.rot}deg)`;
+  r.glow.classList.toggle("muted", ITEMS[r.active].soon);
+  r.bubbles.forEach((b, i) => {
+    const a = ITEMS[i].angle * Math.PI / 180, on = i === r.active;
+    b.style.setProperty("--dx", `${Math.round(RING * Math.sin(a))}px`);
+    b.style.setProperty("--dy", `${Math.round(-RING * Math.cos(a))}px`);
+    b.style.setProperty("--s", `${on ? ACTIVE : BUBBLE}px`);
+    b.classList.toggle("on", on);
+  });
+  const it = ITEMS[r.active];
+  r.hub.innerHTML = `${it.label}${it.soon ? "<i>soon</i>" : ""}`;
+}
+
+function setBg(bg) {
+  for (const r of radials) { r.screen.className = `screen bg-${bg}`; r.screen.querySelector(".txt").textContent = TEXT[bg] ?? ""; }
+  document.querySelectorAll("[data-bg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bg === bg)));
+}
+document.querySelectorAll("[data-bg]").forEach((b) => b.addEventListener("click", () => setBg(b.dataset.bg)));
+setBg("terminal");
+</script>

@@ -1,0 +1,34 @@
+<!-- @dsCard height=300 -->
+<div class="cover">
+  <svg viewBox="480 0 480 300" width="480" height="300" aria-hidden="true">
+    <!--
+      blocks: glint-ink-0 island slab 336x168 (radius-island bottom corners), glint-cyan 144x132, glint-yellow 96x132, glint-cyan-ink 96x96
+      arrangement: one tall island slab hanging from the top edge with satellites below, like the notch over a desktop
+      pattern: literal motif (the notch) → half-rounds from radius-notch: eight small closed-notch shapes in brand colours along the slab's rim
+      steps & radii: space-4 (16) / space-6 (24) gaps; radius-island 24, radius-notch 10, radius-pill on the dots
+    -->
+    <path class="ink" d="M552 0 H888 V144 a24 24 0 0 1 -24 24 H576 a24 24 0 0 1 -24 -24 Z" />
+    <rect class="cyan" x="552" y="192" width="144" height="108" rx="24" />
+    <rect class="yellow" x="720" y="192" width="96" height="108" rx="24" />
+    <rect class="cyanink" x="840" y="192" width="96" height="108" rx="24" />
+    <g class="notches">
+      <path class="cyan" d="M600 0 h48 v8 a10 10 0 0 1 -10 10 h-28 a10 10 0 0 1 -10 -10 Z" />
+      <path class="yellowl" d="M664 0 h48 v8 a10 10 0 0 1 -10 10 h-28 a10 10 0 0 1 -10 -10 Z" />
+      <path class="cyan" d="M728 0 h48 v8 a10 10 0 0 1 -10 10 h-28 a10 10 0 0 1 -10 -10 Z" />
+      <path class="yellowl" d="M792 0 h48 v8 a10 10 0 0 1 -10 10 h-28 a10 10 0 0 1 -10 -10 Z" />
+    </g>
+    <rect class="yellow" x="600" y="104" width="160" height="12" rx="6" />
+    <rect class="cyan" x="600" y="124" width="104" height="12" rx="6" />
+  </svg>
+  <div class="name">Glint</div>
+  <div class="tag">AI that lives in your notch: cyan for action, yellow for work in progress, glass for everything else.</div>
+</div>
+<style>
+  .cover { position: relative; width: 960px; height: 300px; background: var(--surface); overflow: hidden; }
+  svg { position: absolute; right: 0; top: 0; }
+  .ink { fill: var(--glint-ink-0); }
+  [data-theme="dark"] .ink { fill: var(--glint-ink-3); }
+  .cyan { fill: var(--glint-cyan); } .yellow { fill: var(--glint-yellow); } .yellowl { fill: var(--glint-yellow-light); } .cyanink { fill: var(--glint-cyan-ink); }
+  .name { position: absolute; left: 40px; bottom: 64px; font: 600 120px/.92 var(--font-sans); letter-spacing: -0.03em; color: var(--text); }
+  .tag { position: absolute; left: 42px; bottom: 32px; max-width: 420px; font: 13px/1.4 var(--font-sans); color: var(--text-muted); }
+</style>

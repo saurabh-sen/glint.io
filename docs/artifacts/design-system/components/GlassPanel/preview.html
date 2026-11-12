@@ -1,0 +1,20 @@
+<!-- @dsCard group="Surfaces" height=300 subtitle="Tinted Liquid Glass over a busy background" -->
+<div class="stage">
+  <div class="wall"><span class="sun"></span><span class="sea"></span><span class="txt">Release notes · Glint 0.2 moves every task into the notch.</span></div>
+  <div class="glint-glass panel">
+    <div class="label">Done</div>
+    <div class="row"><span class="dot"></span><div><div class="h">Downloads uses 2.1 GB</div><div class="s">Most of it is three .dmg installers.</div></div></div>
+  </div>
+</div>
+<style>
+  .stage { position: relative; height: 280px; border-radius: var(--glint-radius-lg); overflow: hidden; }
+  .wall { position: absolute; inset: 0; background: linear-gradient(160deg, #1b2a4a, #3a1f3d 55%, #0f2b2f); }
+  .sun { position: absolute; width: 220px; height: 220px; left: 8%; top: 20%; border-radius: 50%; background: var(--glint-yellow); }
+  .sea { position: absolute; width: 300px; height: 160px; right: 6%; top: 10%; border-radius: var(--glint-radius-island); background: var(--glint-cyan); }
+  .txt { position: absolute; left: 6%; bottom: 14%; font: 600 22px var(--font-sans); color: #fff; max-width: 70%; }
+  .panel { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: min(520px, 90%); padding: 16px 14px 18px; border-radius: 0 0 var(--glint-radius-island) var(--glint-radius-island); font-family: var(--font-system); }
+  .label { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: rgba(225,236,239,.7); padding: 0 6px 6px; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 8px 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--glint-ok); flex: none; }
+  .h { font-size: 13px; } .s { font-size: 11.5px; color: rgba(225,236,239,.75); }
+</style>

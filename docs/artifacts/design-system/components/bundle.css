@@ -1,0 +1,64 @@
+/*
+ * Glint Liquid Glass and glow. Needs tokens.css.
+ *
+ * .glint-glass          Liquid Glass: blurs and saturates what is behind (no tint), a thin dimming layer so white
+ *                       text reads over light content, a bright rim and a specular sheen.
+ *                       On the web this is complete. In the desktop notch the blur comes from macOS
+ *                       (NSGlassEffectView), so use .glint-glass-surface there: rim and sheen only.
+ * .glint-glass-surface  rim + sheen only, no blur or dimming (for content drawn over a native glass view).
+ * .glint-glow           the brand glow around a shape (cyan left, light yellow right).
+ *   --working / --attention / --ok / --bad   status glows (attention = waiting for the user).
+ */
+.glint-glass,
+.glint-glass-surface {
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    inset 0 -1px 0 var(--glint-glass-rim),
+    inset 1px 0 0 var(--glint-glass-rim-side),
+    inset -1px 0 0 var(--glint-glass-rim-side),
+    inset 0 -14px 28px -18px rgba(255, 255, 255, 0.45),
+    inset 0 0 22px rgba(255, 255, 255, 0.06);
+}
+.glint-glass {
+  background: var(--glint-glass-dim);
+  -webkit-backdrop-filter: blur(var(--glint-glass-blur)) saturate(var(--glint-glass-saturate)) brightness(1.04);
+  backdrop-filter: blur(var(--glint-glass-blur)) saturate(var(--glint-glass-saturate)) brightness(1.04);
+  box-shadow:
+    inset 0 -1px 0 var(--glint-glass-rim),
+    inset 1px 0 0 var(--glint-glass-rim-side),
+    inset -1px 0 0 var(--glint-glass-rim-side),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -14px 28px -18px rgba(255, 255, 255, 0.45),
+    inset 0 0 22px rgba(255, 255, 255, 0.06),
+    var(--glint-glass-shadow);
+  color: var(--glint-ink-text);
+}
+.glint-glass::before,
+.glint-glass-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.12) 45%, transparent 58%),
+    radial-gradient(120% 60% at 50% 120%, rgba(36, 200, 219, 0.14), transparent 60%);
+}
+/* Browsers without backdrop-filter: a solid ink surface, still readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glint-glass { background: var(--glint-ink-1); }
+}
+
+.glint-glow {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glint-cyan) 50%, var(--glint-yellow-light)),
+    -5px 2px 12px 0 color-mix(in srgb, var(--glint-cyan) 85%, transparent),
+    5px 2px 12px 0 color-mix(in srgb, var(--glint-yellow-light) 80%, transparent),
+    0 0 26px 4px color-mix(in srgb, var(--glint-cyan) 25%, transparent);
+}
+.glint-glow--working { box-shadow: 0 0 0 1px var(--glint-cyan), 0 2px 14px color-mix(in srgb, var(--glint-cyan) 75%, transparent); }
+.glint-glow--attention { box-shadow: 0 0 0 1px #ffaa28, 0 2px 14px rgba(255, 170, 40, 0.8); }
+.glint-glow--ok { box-shadow: 0 0 0 1px var(--glint-ok), 0 2px 14px color-mix(in srgb, var(--glint-ok) 70%, transparent); }
+.glint-glow--bad { box-shadow: 0 0 0 1px var(--glint-bad), 0 2px 14px color-mix(in srgb, var(--glint-bad) 70%, transparent); }

@@ -1,0 +1,18 @@
+<!-- @dsCard group="Status" height=150 subtitle="Idle, working, needs you, done, failed" -->
+<div class="row">
+  <figure><div class="n glint-glow"></div><figcaption>Idle</figcaption></figure>
+  <figure><div class="n tall glint-glow--working"><span class="l c">2 tasks running</span></div><figcaption>Working</figcaption></figure>
+  <figure><div class="n tall glint-glow--attention"><span class="l y">1 task needs you</span></div><figcaption>Needs you</figcaption></figure>
+  <figure><div class="n glint-glow--ok"></div><figcaption>Done</figcaption></figure>
+  <figure><div class="n tall glint-glow--bad"><span class="l">● 1 failed</span></div><figcaption>Failed</figcaption></figure>
+</div>
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 28px; padding: 0 8px 12px; background: var(--surface); }
+  figure { margin: 0; display: grid; gap: 14px; justify-items: center; }
+  .n { width: 140px; height: 26px; background: var(--glint-ink-0); border-radius: 0 0 var(--glint-radius-notch) var(--glint-radius-notch); display: flex; align-items: flex-end; justify-content: center; }
+  .n.tall { height: 44px; }
+  .l { font: 10.5px var(--font-system); color: var(--glint-ink-text); padding-bottom: 4px; }
+  .l.y { color: #ffbe55; }
+  .l.c { color: #7fe3ef; }
+  figcaption { font: 12px var(--font-sans); color: var(--text-muted); }
+</style>

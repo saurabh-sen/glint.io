@@ -1,0 +1,30 @@
+<!-- @dsCard group="Notch" height=330 subtitle="Closed with ears, and open in tinted glass" -->
+<div class="desk">
+  <div class="closed glint-glow--pending"><span class="ring"></span><span class="t">0:12</span><span class="lab">1 task needs you</span></div>
+  <div class="open glint-glass">
+    <div class="sec">Needs you</div>
+    <div class="trow need"><span class="dot y"></span><div class="tx"><div class="h">Install packages for glint</div><code>$ pnpm install</code></div><span class="b pri">Run ⏎</span><span class="b">Skip</span></div>
+    <div class="sec">Running</div>
+    <div class="trow"><span class="ring sm"></span><div class="tx"><div class="h">Find the largest files in Downloads</div><code class="s">du -sh ~/Downloads/* | sort -h</code></div><span class="m">0:12</span></div>
+  </div>
+  <span class="cam"></span>
+</div>
+<style>
+  .desk { position: relative; height: 310px; border-radius: var(--glint-radius-lg); overflow: hidden; background: radial-gradient(40% 60% at 20% 70%, var(--glint-yellow), transparent 70%), radial-gradient(40% 60% at 85% 40%, var(--glint-cyan), transparent 70%), linear-gradient(160deg, #1b2a4a, #3a1f3d 60%, #0f2b2f); font-family: var(--font-system); color: var(--glint-ink-text); }
+  .closed { position: absolute; left: 6%; top: 0; width: 230px; height: 46px; background: var(--glint-ink-0); border-radius: 0 0 12px 12px; display: flex; align-items: flex-start; justify-content: space-between; padding: 8px 14px 0; box-sizing: border-box; font-size: 11.5px; }
+  .closed .lab { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 10.5px; color: var(--glint-yellow); }
+  .open { position: absolute; right: 4%; top: 0; width: 58%; padding: 34px 8px 10px; border-radius: 0 0 var(--glint-radius-island) var(--glint-radius-island); }
+  .cam { position: absolute; right: calc(4% + 29% - 60px); top: 0; width: 120px; height: 26px; background: var(--glint-ink-0); border-radius: 0 0 var(--glint-radius-notch) var(--glint-radius-notch); }
+  .sec { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: rgba(225,236,239,.7); padding: 6px 10px 3px; }
+  .trow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--glint-radius-md); }
+  .trow.need { background: rgba(255,193,49,.10); box-shadow: inset 0 0 0 1px rgba(255,193,49,.32); }
+  .tx { flex: 1; min-width: 0; } .h { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  code { font: 11px var(--font-mono); background: rgba(36,200,219,.14); border-radius: var(--glint-radius-xs); padding: 2px 6px; }
+  code.s { background: none; padding: 0; color: rgba(225,236,239,.75); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; } .dot.y { background: var(--glint-yellow); }
+  .ring { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,193,49,.3); border-top-color: var(--glint-yellow); box-sizing: border-box; flex: none; }
+  .ring.sm { width: 11px; height: 11px; }
+  .b { font: 600 11.5px var(--font-system); padding: 4px 9px; border-radius: var(--glint-radius-sm); background: rgba(255,255,255,.12); }
+  .b.pri { background: var(--glint-cyan); color: var(--glint-on-cyan); }
+  .m { font-size: 11px; color: rgba(225,236,239,.7); }
+</style>
