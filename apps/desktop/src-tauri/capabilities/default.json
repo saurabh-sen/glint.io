@@ -1,0 +1,36 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for all Glint windows",
+  "windows": [
+    "main",
+    "radial",
+    "pill",
+    "notch"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "opener:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "http://localhost:8787/*"
+        },
+        {
+          "url": "http://127.0.0.1:8787/*"
+        },
+        {
+          "url": "http://localhost:11434/*"
+        },
+        {
+          "url": "http://127.0.0.1:11434/*"
+        },
+        {
+          "url": "https://*.glint.app/*"
+        }
+      ]
+    }
+  ]
+}
