@@ -1,0 +1,21 @@
+{
+  "name": "glint",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "dev:web": "turbo run dev --filter=@glint/web",
+    "dev:api": "turbo run dev --filter=@glint/api",
+    "dev:desktop": "pnpm --filter @glint/desktop tauri dev",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "db:migrate": "pnpm --filter @glint/api db:migrate"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.10",
+    "typescript": "^5.9.0"
+  }
+}
