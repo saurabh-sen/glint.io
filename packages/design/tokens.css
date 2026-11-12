@@ -1,0 +1,85 @@
+/*
+ * Glint design tokens. One source for the desktop app and the website.
+ * Brand: the two colours of the Glint icon, cyan and yellow. Status colours are separate from the brand.
+ * Values here are mode-independent; each app maps them onto its own light/dark surface tokens.
+ * Keep in step with src/tokens.ts.
+ */
+:root {
+  /* brand */
+  --glint-cyan: #24c8db;
+  --glint-cyan-strong: #12b4c8;
+  --glint-cyan-ink: #0b7f8c; /* cyan text on light surfaces (4.5:1 on white) */
+  --glint-cyan-soft: rgba(36, 200, 219, 0.14);
+  --glint-yellow: #ffc131;
+  --glint-yellow-light: #ffd97a;
+  --glint-yellow-ink: #8a5d00; /* yellow text on light surfaces */
+  --glint-yellow-soft: rgba(255, 193, 49, 0.14);
+  --glint-on-cyan: #03181b; /* text on a cyan fill */
+
+  /* status */
+  --glint-ok: #34d399;
+  --glint-warn: #ffc131;
+  --glint-bad: #ff5f57;
+
+  /* ink: dark surfaces, the notch and the island */
+  --glint-ink-0: #000000;
+  --glint-ink-1: #0b1012;
+  --glint-ink-2: #11181a;
+  --glint-ink-3: #1a2326;
+  --glint-ink-line: #1f2a2d;
+  --glint-ink-text: #eef4f5;
+  --glint-ink-muted: #8fa2a6;
+
+  /* paper: light surfaces */
+  --glint-paper-0: #ffffff;
+  --glint-paper-1: #f4f6f7;
+  --glint-paper-2: #e9eef0;
+  --glint-paper-line: #d9e1e3;
+  --glint-paper-text: #0d1517;
+  --glint-paper-muted: #5a6a6e;
+
+  /* type */
+  --glint-font-sans: "Geist", var(--font-geist-sans, ui-sans-serif), -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --glint-font-mono: "Geist Mono", var(--font-geist-mono, ui-monospace), ui-monospace, Menlo, monospace;
+  --glint-font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; /* in-app, feels native */
+  --glint-text-2xs: 10.5px;
+  --glint-text-xs: 11.5px;
+  --glint-text-sm: 13px;
+  --glint-text-md: 15px;
+  --glint-text-lg: 18px;
+  --glint-text-xl: 24px;
+  --glint-text-2xl: 34px;
+  --glint-text-3xl: 52px;
+
+  /* shape */
+  --glint-radius-xs: 6px;
+  --glint-radius-sm: 8px;
+  --glint-radius-md: 12px;
+  --glint-radius-lg: 18px;
+  --glint-radius-island: 24px;
+  --glint-radius-notch: 10px;
+  --glint-radius-pill: 999px;
+
+  /* space (4-pt grid) */
+  --glint-space-1: 4px;
+  --glint-space-2: 8px;
+  --glint-space-3: 12px;
+  --glint-space-4: 16px;
+  --glint-space-6: 24px;
+  --glint-space-8: 32px;
+  --glint-space-12: 48px;
+
+  /* motion: one spring for everything that changes size; fades are short */
+  --glint-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --glint-dur-open: 0.42s;
+  --glint-dur-close: 0.34s;
+  --glint-dur-fade: 0.24s;
+
+  /* Liquid Glass: untinted glass + a thin dimming layer behind text (Apple's guidance for text on glass) */
+  --glint-glass-dim: rgba(0, 0, 0, 0.3);
+  --glint-glass-blur: 16px;
+  --glint-glass-saturate: 185%;
+  --glint-glass-rim: rgba(255, 255, 255, 0.5);
+  --glint-glass-rim-side: rgba(255, 255, 255, 0.2);
+  --glint-glass-shadow: 0 18px 46px rgba(0, 0, 0, 0.3);
+}
