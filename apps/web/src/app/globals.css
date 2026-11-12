@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@glint/design/tokens.css";
+@import "@glint/design/glass.css";
+
+/* Site tokens, mapped onto the Glint design system (packages/design). */
+
+:root {
+  --bg: var(--glint-paper-1);
+  --fg: var(--glint-paper-text);
+  --muted: var(--glint-paper-muted);
+  --card: var(--glint-paper-0);
+  --subtle: var(--glint-paper-2);
+  --line: var(--glint-paper-line);
+  --accent: var(--glint-cyan-ink);
+  --accent-fg: #ffffff;
+  --accent-soft: #dff6f9;
+  --brand-yellow: var(--glint-yellow);
+  --ok: #16a34a;
+  --warn: #ca8a04;
+  --bad: #dc2626;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--glint-ink-1);
+    --fg: var(--glint-ink-text);
+    --muted: var(--glint-ink-muted);
+    --card: var(--glint-ink-2);
+    --subtle: var(--glint-ink-3);
+    --line: var(--glint-ink-line);
+    --accent: var(--glint-cyan);
+    --accent-fg: var(--glint-on-cyan);
+    --accent-soft: #0f2a2f;
+    --ok: #22c55e;
+    --warn: #eab308;
+    --bad: #f87171;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes glint-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.glint-pulse {
+  animation: glint-pulse 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .glint-pulse { animation: none; }
+}
