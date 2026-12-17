@@ -6,11 +6,13 @@
     "main",
     "radial",
     "pill",
-    "notch"
+    "notch",
+    "note-*"
   ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
     "opener:default",
     {
       "identifier": "http:default",

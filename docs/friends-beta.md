@@ -41,6 +41,8 @@ If you use `qwen3:4b`, pick it later in Glint → Settings → On-device engine 
 
 - **Accessibility**: lets Glint read the text you have selected when you press ⌥Space, so you can ask about it. Allow it in System Settings → Privacy & Security → Accessibility.
 - **Automation / Finder**: only when you ask for system actions (for example "empty the trash"). Glint asks you first.
+- **Microphone**: the first time you dictate. Speech is turned into text on your Mac by Apple's SpeechAnalyzer (macOS 26+); audio never leaves your Mac. The first time, macOS downloads the speech model for your language once (Glint says so while it does).
+- **Speech Recognition**: only on macOS older than 26, where Glint uses Apple's older on-device recognizer. If it says on-device recognition isn't ready, turn on Dictation in System Settings → Keyboard once.
 
 ## How to use it
 
@@ -53,6 +55,8 @@ If you use `qwen3:4b`, pick it later in Glint → Settings → On-device engine 
   - "open Calendar"
   - select some text in any app, press ⌥Space → Glint, and type "summarise this"
 - Hover the notch for about half a second to see running and finished tasks.
+- **Dictation:** ⌥Space → Dictation (or the mic button in the chat box) and speak. Glint stops by itself when you pause; Enter finishes now, Esc cancels. The text lands in the chat box so you can edit it before sending.
+- **Sticky notes:** ⌥Space → Notes makes a new note at your cursor. Type, or press its mic and speak. Hover a note for its tools: colour, pin (float on top), new note (⌘N) and delete. Notes stay where you put them, even after a restart. The menu-bar icon has New Note and Show Notes.
 - Anything that changes files, or runs a command that isn't read-only, asks you first. To skip the questions, set Settings → Approvals to automatic.
 - Glint only works inside its allowed folders: Documents, Desktop and Downloads by default. Add more in Settings → Allowed folders.
 - Chats are stored only on your Mac (`~/Library/Application Support/app.glint.desktop/`).

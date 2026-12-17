@@ -96,3 +96,26 @@ In local mode the main window doesn't open on its own. Open Settings from the tr
   - Clicking inside pins it open.
   - It closes on mouse-out (unless pinned), Esc, or a click in another app.
 - **Code:** sizes in `core/notchState.ts`, row text in `core/taskText.ts`.
+
+## Dictation and sticky notes (29 Nov 2026)
+
+### Speech to text (`src-tauri/src/speech.rs`, `src-tauri/swift/GlintSpeech.swift`, `app/useDictation.ts`, `core/speech.ts`)
+- **macOS 26+: Apple's SpeechAnalyzer + SpeechTranscriber** (`.progressiveTranscription`). It's a Swift-only API, so `build.rs` compiles `swift/GlintSpeech.swift` into a static library with `xcrun swiftc` and links the Swift runtime (`/usr/lib/swift`). Rust talks to it through 4 C functions and one callback.
+  - It needs only the Microphone permission (verified 29 Nov: transcribing a file from a terminal asked for nothing).
+  - The first use of a language downloads its model through `AssetInventory`; the UI shows "Downloading the speech model (once)…" (a `preparing` event).
+  - Building needs Xcode Command Line Tools with the macOS 26 SDK, on CI too.
+- **Older macOS: `SFSpeechRecognizer`** with `requiresOnDeviceRecognition = true`. Also needs Speech Recognition permission. If on-device recognition isn't available for the user's language, it fails with `no-on-device` and tells them to turn on Dictation in Keyboard settings.
+- Nothing is sent to Apple's servers by either engine. The mic comes in through `AVAudioEngine`.
+- Permissions are asked on first use only. The usage strings are in `src-tauri/Info.plist` (merged into the bundle and embedded in the dev binary).
+- Commands: `speech_start` (returns a session id, rejects with `{ code, message }`), `speech_stop` (a `final` event follows), `speech_cancel` (a `stopped` event follows). Events: `glint://speech` with `{ session, owner, kind: partial | final | level | error | stopped, text, level }`; `owner` is the window label, so only the window that started it reacts.
+- One session at a time: starting a new one cancels the old.
+- Auto-stop: 2.5 s after the last change once something was said, or 8 s if nothing was said (`core/speech.ts`).
+- Where it's used: the mic button in the pill and in each note. Radial → Dictation opens the pill already listening. Partial text streams into the editor at the caret, and the editor is read-only until the dictation ends.
+- TODO(dictate-anywhere): type the transcript into the app the user was in (through the Accessibility code in `selection.rs`) instead of only into the pill.
+- When the app is signed with the hardened runtime, it needs the `com.apple.security.device.audio-input` entitlement, or the mic stays silent.
+
+### Sticky notes (`src-tauri/src/notes.rs`, `windows/Note.tsx`)
+- One borderless, transparent window per note, labelled `note-<id>` (`capabilities/default.json` allows `note-*`).
+- Rust owns the notes (`notes.json` in the app data dir). Windows patch only their own note (`note_update`), so two windows can't overwrite each other. Moves and resizes are tracked from window events. A background thread saves at most about once a second, and once more on quit.
+- Entry points: Radial → Notes (new note at the cursor), tray → New Note / Show Notes, ⌘N inside a note. All notes reopen at startup.
+- Pinned notes float on top (the floating level, still below the radial and pill). Delete asks once ("Delete?") unless the note is empty.

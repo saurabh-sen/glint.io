@@ -4,7 +4,7 @@ import { EditorContent, Extension, useEditor, type Editor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from "@glint/shared";
-import { EVENTS, on, selection, send, storeRead, storeWrite, win, type CapturedSelection } from "../bridge/tauri";
+import { EVENTS, on, openPrivacyPane, selection, send, storeRead, storeWrite, win, type CapturedSelection } from "../bridge/tauri";
 import { InputError, validateSubmit, type SubmitInput } from "../core/orchestrator";
 import { feedback } from "../app/services";
 import { formatBytes } from "../core/modelManager";
@@ -12,6 +12,9 @@ import { docToMarkdown, type PMNode } from "../core/markdown";
 import { CHAT_IDLE_MS, addTurn, applyTask, forStorage, isActive, newChat, priorTurns, restoreChats, type Chat, type Turn } from "../core/chat";
 import { timeAgo, tookText } from "../core/taskText";
 import { Answer, Prompt } from "../app/Answer";
+import { useDictation } from "../app/useDictation";
+import { MicButton } from "../app/MicButton";
+import { joinDictation, speechErrorPane } from "../core/speech";
 
 /** Space around the card inside the window, above + below (its shadow must fade out before the window edge). */
 const WRAP_PAD_Y = 20 + 44;
@@ -85,6 +88,34 @@ export function PillWindow() {
 
   const chat = chats.find((c) => c.id === chatId) ?? null;
 
+  /** Where the words being dictated sit in the editor; replaced as the recognizer revises them. */
+  const spoken = useRef<{ from: number; len: number } | null>(null);
+  const putSpoken = (text: string, done: boolean) => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const at = (spoken.current ??= { from: ed.state.selection.to, len: 0 });
+    const insert = text ? joinDictation(ed.state.doc.textBetween(0, at.from, "\n"), text) : "";
+    const range = { from: at.from, to: at.from + at.len };
+    if (insert) ed.chain().insertContentAt(range, { type: "text", text: insert }).run();
+    else if (at.len) ed.chain().deleteRange(range).run();
+    at.len = insert.length;
+    if (done) {
+      spoken.current = null;
+      ed.setEditable(true);
+      ed.chain().focus().setTextSelection(at.from + insert.length).run();
+    }
+  };
+  const dictation = useDictation({
+    onPartial: (t) => {
+      editorRef.current?.setEditable(false); // keep the typed text still while words stream in
+      putSpoken(t, false);
+    },
+    onFinal: (t) => putSpoken(t, true),
+    onDiscard: () => putSpoken("", true),
+  });
+  const dictating = useRef(false);
+  dictating.current = dictation.active;
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, autolink: true }, heading: { levels: [1, 2, 3] }, trailingNode: false }),
@@ -94,10 +125,13 @@ export function PillWindow() {
     content: readDraft() ?? "",
     autofocus: "end",
     onUpdate: ({ editor }) => {
-      setError(null);
+      if (!dictating.current) setError(null);
       writeDraft(editor.isEmpty ? null : (editor.getJSON() as PMNode));
     },
   });
+
+  const editorRef = useRef<Editor | null>(null);
+  editorRef.current = editor;
 
   // Chats are kept on this Mac only (the app's "chats" store).
   useEffect(() => {
@@ -118,6 +152,8 @@ export function PillWindow() {
 
   /** Hide the pill, keeping whatever is typed as a draft (onUpdate already saved it) and the chat. */
   const close = () => {
+    // Esc while dictating only stops the dictation.
+    if (dictating.current) return dictation.cancel();
     if (!visible.current) return;
     visible.current = false;
     setError(null);
@@ -133,6 +169,8 @@ export function PillWindow() {
 
   const submit = async (ed: Editor | null) => {
     if (!ed) return;
+    // Enter while dictating finishes the dictation; press it again to run.
+    if (dictating.current) return dictation.stop();
     const payload: SubmitInput = {
       prompt: docToMarkdown(ed.getJSON() as PMNode),
       selectedText: captured?.text ?? null,
@@ -190,17 +228,32 @@ export function PillWindow() {
     [editor],
   );
 
+  // Radial → Dictation: the pill opens and starts listening straight away.
+  useEffect(
+    () =>
+      on(EVENTS.dictate, () => {
+        setTimeout(() => void dictation.start(), 120);
+      }),
+    [dictation.start],
+  );
+
   // Close on Esc wherever focus is, and when the user clicks into another app (the window loses focus).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        if (showHistory) setShowHistory(false);
+        if (dictating.current) dictation.cancel();
+        else if (showHistory) setShowHistory(false);
         else close();
+      } else if (e.key === "Enter" && dictating.current) {
+        // The editor is read-only while words stream in and may not have the keyboard: finish here.
+        e.preventDefault();
+        dictation.stop();
       }
     };
     const onBlur = () => {
-      if (!picking.current) close();
+      // A permission prompt or the file picker takes focus; neither means "clicked away".
+      if (!picking.current && !dictating.current) close();
     };
     // Whenever the pill's window becomes active, put the caret back in the editor.
     const onFocus = () => {
@@ -305,6 +358,7 @@ export function PillWindow() {
         <div className="pill-row">
           <div className="pill-logo" data-tauri-drag-region title="Drag to move" />
           <EditorContent editor={editor} className="pill-editor" />
+          <MicButton state={dictation.state} level={dictation.level} onClick={dictation.toggle} />
           <button
             className="icon-btn"
             title="Attach (max 2, 5 MB each)"
@@ -340,7 +394,27 @@ export function PillWindow() {
           </div>
         )}
         <div className="pill-foot" data-tauri-drag-region>
-          {error ? (
+          {dictation.error ? (
+            <div className="pill-error">
+              {dictation.error.message}{" "}
+              {speechErrorPane(dictation.error.code) && (
+                <button className="link" onClick={() => void openPrivacyPane(speechErrorPane(dictation.error!.code)!).catch(() => {})}>
+                  Open Settings
+                </button>
+              )}
+            </div>
+          ) : dictation.active ? (
+            <div className="pill-hint listening" data-tauri-drag-region>
+              <span className="rec-dot" />
+              <span>{dictation.state === "starting" ? (dictation.notice ?? "Starting the mic…") : dictation.state === "stopping" ? "Finishing…" : "Listening · pause to finish"}</span>
+              <span>
+                <kbd>⏎</kbd> done
+              </span>
+              <span>
+                <kbd>Esc</kbd> cancel
+              </span>
+            </div>
+          ) : error ? (
             <div className="pill-error">{error}</div>
           ) : (
             <div className="pill-hint" data-tauri-drag-region>

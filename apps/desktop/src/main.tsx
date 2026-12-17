@@ -1,17 +1,17 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./styles.css";
-import { currentLabel } from "./bridge/tauri";
+import { currentLabel, isNoteLabel } from "./bridge/tauri";
 import { RadialWindow } from "./windows/Radial";
 import { PillWindow } from "./windows/Pill";
 import { NotchWindow } from "./windows/Notch";
 import { MainWindow } from "./windows/Main";
+import { NoteWindow } from "./windows/Note";
 
-// One Vite build; each Tauri window renders its own UI based on its label.
+// One Vite build; each Tauri window renders its own UI based on its label (`note-<id>` for sticky notes).
 const label = currentLabel();
-document.body.classList.add(`${label}-window`);
-
-const View = { radial: RadialWindow, pill: PillWindow, notch: NotchWindow, main: MainWindow }[label];
+const View = isNoteLabel(label) ? NoteWindow : { radial: RadialWindow, pill: PillWindow, notch: NotchWindow, main: MainWindow }[label];
+document.body.classList.add(isNoteLabel(label) ? "note-window" : `${label}-window`);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

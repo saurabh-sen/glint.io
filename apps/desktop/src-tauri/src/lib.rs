@@ -7,9 +7,11 @@ pub mod fs_tools;
 pub mod glass;
 pub mod guard;
 pub mod notch;
+pub mod notes;
 pub mod panel;
 pub mod selection;
 pub mod shell;
+pub mod speech;
 pub mod storage;
 pub mod system;
 pub mod tools;
@@ -36,6 +38,8 @@ struct AppState {
     notch: notch::Shared,
     /// Text selected on screen when the trigger was pressed, until the pill collects it.
     selection: Arc<Mutex<selection::Slot>>,
+    /// Sticky notes (Rust owns them; note windows patch their own note).
+    notes: Arc<notes::Store>,
 }
 
 impl AppState {
@@ -280,6 +284,8 @@ fn open_privacy_pane(app: AppHandle, pane: String) -> Result<(), String> {
         "automation" => "Privacy_Automation",
         "accessibility" => "Privacy_Accessibility",
         "screen_recording" => "Privacy_ScreenCapture",
+        "microphone" => "Privacy_Microphone",
+        "speech_recognition" => "Privacy_SpeechRecognition",
         _ => return Err("unknown privacy pane".into()),
     };
     let url = format!("x-apple.systempreferences:com.apple.preference.security?{anchor}");
@@ -290,6 +296,96 @@ fn open_privacy_pane(app: AppHandle, pane: String) -> Result<(), String> {
 #[tauri::command]
 async fn web_get(url: String) -> Result<web::Page, String> {
     web::get(&url).await
+}
+
+/* ---------------- speech to text ---------------- */
+
+/// Start listening for the calling window (asks for Microphone + Speech Recognition the first time).
+/// Transcripts arrive as `glint://speech` events for this window.
+#[tauri::command]
+async fn speech_start(app: AppHandle, window: tauri::WebviewWindow) -> Result<u32, speech::SpeechError> {
+    let owner = window.label().to_string();
+    tauri::async_runtime::spawn_blocking(move || speech::start(&app, owner))
+        .await
+        .map_err(|e| speech::SpeechError::new("failed", e.to_string()))?
+}
+
+/// Done talking: the final transcript follows as a `final` event.
+#[tauri::command]
+fn speech_stop(app: AppHandle) {
+    speech::stop(&app);
+}
+
+/// Throw the current transcript away.
+#[tauri::command]
+fn speech_cancel(app: AppHandle) {
+    speech::cancel(&app);
+}
+
+/* ---------------- sticky notes ---------------- */
+
+/// A new note just above-left of the cursor, focused for typing.
+#[tauri::command]
+async fn notes_new(app: AppHandle, state: State<'_, AppState>) -> Result<notes::Note, String> {
+    let (x, y) = notes::spot_near_cursor(&app);
+    let note = state.notes.book.lock().map_err(|e| e.to_string())?.create(notes::new_id(), x, y, notes::now_ms());
+    state.notes.mark_dirty();
+    notes::open_window(&app, &note, true)?;
+    Ok(note)
+}
+
+/// Bring every note forward (creating one if there are none).
+#[tauri::command]
+async fn notes_show_all(app: AppHandle, state: State<'_, AppState>) -> Result<usize, String> {
+    show_all_notes(&app, &state.notes)
+}
+
+fn show_all_notes(app: &AppHandle, store: &notes::Store) -> Result<usize, String> {
+    let all = store.book.lock().map_err(|e| e.to_string())?.notes.clone();
+    if all.is_empty() {
+        let (x, y) = notes::spot_near_cursor(app);
+        let note = store.book.lock().map_err(|e| e.to_string())?.create(notes::new_id(), x, y, notes::now_ms());
+        store.mark_dirty();
+        notes::open_window(app, &note, true)?;
+        return Ok(1);
+    }
+    let last = all.len() - 1;
+    for (i, n) in all.iter().enumerate() {
+        notes::open_window(app, n, i == last)?;
+    }
+    Ok(all.len())
+}
+
+#[tauri::command]
+fn notes_list(state: State<'_, AppState>) -> Result<Vec<notes::Note>, String> {
+    Ok(state.notes.book.lock().map_err(|e| e.to_string())?.notes.clone())
+}
+
+#[tauri::command]
+fn note_get(state: State<'_, AppState>, id: String) -> Result<Option<notes::Note>, String> {
+    Ok(state.notes.book.lock().map_err(|e| e.to_string())?.get(&id).cloned())
+}
+
+#[tauri::command]
+fn note_update(app: AppHandle, state: State<'_, AppState>, id: String, patch: notes::NotePatch) -> Result<notes::Note, String> {
+    let pin = patch.pinned;
+    let note = state.notes.book.lock().map_err(|e| e.to_string())?.patch(&id, patch, notes::now_ms())?;
+    state.notes.mark_dirty();
+    if let (Some(p), Some(w)) = (pin, app.get_webview_window(&notes::label(&id))) {
+        w.set_always_on_top(p).ok();
+    }
+    Ok(note)
+}
+
+#[tauri::command]
+async fn note_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.notes.book.lock().map_err(|e| e.to_string())?.remove(&id);
+    state.notes.mark_dirty();
+    state.notes.save_if_dirty().ok();
+    if let Some(w) = app.get_webview_window(&notes::label(&id)) {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 /* ---------------- allowlist ---------------- */
@@ -421,6 +517,7 @@ pub fn run() {
                 .app_data_dir()
                 .unwrap_or_else(|_| home_dir().join(".glint"));
             let folders = load_folders(&data_dir);
+            let note_store = Arc::new(notes::Store::load(&data_dir));
             let list = build_allowlist(&folders);
             app.manage(AppState {
                 data_dir,
@@ -428,6 +525,14 @@ pub fn run() {
                 running: Arc::default(),
                 notch: notch::Shared::default(),
                 selection: Arc::default(),
+                notes: note_store.clone(),
+            });
+            // Notes are saved off the UI thread, at most about once a second.
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_millis(800));
+                if let Err(e) = note_store.save_if_dirty() {
+                    eprintln!("glint: could not save notes: {e}");
+                }
             });
 
             {
@@ -438,10 +543,12 @@ pub fn run() {
             }
 
             let open = MenuItem::with_id(app, "open", "Open Glint", true, None::<&str>)?;
+            let new_note = MenuItem::with_id(app, "note-new", "New Note", true, None::<&str>)?;
+            let show_notes = MenuItem::with_id(app, "notes-show", "Show Notes", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Glint", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
-            let menu = Menu::with_items(app, &[&open, &settings, &sep, &quit])?;
+            let menu = Menu::with_items(app, &[&open, &new_note, &show_notes, &settings, &sep, &quit])?;
             let mut tray = TrayIconBuilder::with_id("glint-tray")
                 .tooltip("Glint")
                 .menu(&menu)
@@ -452,6 +559,19 @@ pub fn run() {
                     }
                     "settings" => {
                         windows::open_main(app, Some("settings".into())).ok();
+                    }
+                    "note-new" => {
+                        let store = app.state::<AppState>().notes.clone();
+                        let (x, y) = notes::spot_near_cursor(app);
+                        let note = store.book.lock().map(|mut b| b.create(notes::new_id(), x, y, notes::now_ms()));
+                        if let Ok(note) = note {
+                            store.mark_dirty();
+                            notes::open_window(app, &note, true).ok();
+                        }
+                    }
+                    "notes-show" => {
+                        let store = app.state::<AppState>().notes.clone();
+                        show_all_notes(app, &store).ok();
                     }
                     "quit" => app.exit(0),
                     _ => {}
@@ -487,6 +607,13 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("notch") {
                 w.show().ok();
             }
+            // Sticky notes come back where the user left them.
+            let saved = app.state::<AppState>().notes.book.lock().map(|b| b.notes.clone()).unwrap_or_default();
+            for n in &saved {
+                if let Err(e) = notes::open_window(app.handle(), n, false) {
+                    eprintln!("glint: could not reopen note {}: {e}", n.id);
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -497,6 +624,27 @@ pub fn run() {
             }
             WindowEvent::Focused(false) if window.label() == "radial" => {
                 window.hide().ok();
+            }
+            // A note window moved or was resized: remember where (in points).
+            WindowEvent::Moved(pos) => {
+                if let Some(id) = notes::id_from_label(window.label()) {
+                    let scale = window.scale_factor().unwrap_or(1.0);
+                    let p = pos.to_logical::<f64>(scale);
+                    let store = window.state::<AppState>().notes.clone();
+                    if store.book.lock().is_ok_and(|mut b| b.set_frame(id, Some((p.x, p.y)), None)) {
+                        store.mark_dirty();
+                    }
+                }
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(id) = notes::id_from_label(window.label()) {
+                    let scale = window.scale_factor().unwrap_or(1.0);
+                    let s = size.to_logical::<f64>(scale);
+                    let store = window.state::<AppState>().notes.clone();
+                    if store.book.lock().is_ok_and(|mut b| b.set_frame(id, None, Some((s.width, s.height)))) {
+                        store.mark_dirty();
+                    }
+                }
             }
             _ => {}
         })
@@ -533,11 +681,23 @@ pub fn run() {
             store_write,
             secret_get,
             secret_set,
+            speech_start,
+            speech_stop,
+            speech_cancel,
+            notes_new,
+            notes_show_all,
+            notes_list,
+            note_get,
+            note_update,
+            note_delete,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Glint");
 
-    app.run(|_app, event| {
+    app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            app.state::<AppState>().notes.save_if_dirty().ok();
+        }
         if let RunEvent::ExitRequested { api, code, .. } = event {
             // Only the tray's Quit (explicit exit code) quits; hiding the last window does not.
             if code.is_none() {

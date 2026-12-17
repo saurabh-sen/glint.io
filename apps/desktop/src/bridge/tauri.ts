@@ -26,12 +26,19 @@ import type { FetchLike } from "../core/apiClient";
 
 export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+/** The four fixed windows, plus one `note-<id>` window per sticky note. */
 export type WindowLabel = "main" | "radial" | "pill" | "notch";
+export type NoteLabel = `note-${string}`;
+export type AnyLabel = WindowLabel | NoteLabel;
 
-export function currentLabel(): WindowLabel {
-  if (isTauri()) return getCurrentWindow().label as WindowLabel;
-  // Browser preview (vite dev without Tauri): pick a window with #radial / #pill / #notch.
+export const isNoteLabel = (label: string): label is NoteLabel => /^note-[a-z0-9]{1,32}$/i.test(label);
+export const noteIdFromLabel = (label: string): string | null => (isNoteLabel(label) ? label.slice(5) : null);
+
+export function currentLabel(): AnyLabel {
+  if (isTauri()) return getCurrentWindow().label as AnyLabel;
+  // Browser preview (vite dev without Tauri): pick a window with #radial / #pill / #notch / #note-demo.
   const h = location.hash.replace("#", "");
+  if (isNoteLabel(h)) return h;
   return (["radial", "pill", "notch"].includes(h) ? h : "main") as WindowLabel;
 }
 
@@ -51,7 +58,44 @@ export const win = {
 };
 
 /** Open a macOS Privacy & Security pane so the user can grant Glint a permission. */
-export const openPrivacyPane = (pane: PrivacyPane) => safeInvoke<void>("open_privacy_pane", { pane });
+export const openPrivacyPane = (pane: PrivacyPane | "microphone" | "speech_recognition") => safeInvoke<void>("open_privacy_pane", { pane });
+
+/* ---------- speech to text (on device; events on EVENTS.speech) ---------- */
+export const speech = {
+  /** Start listening for this window; resolves with the session id. Rejects with a SpeechError. */
+  start: () => safeInvoke<number>("speech_start"),
+  /** Done talking: a `final` event follows. */
+  stop: () => safeInvoke<void>("speech_stop"),
+  /** Discard: a `stopped` event follows. */
+  cancel: () => safeInvoke<void>("speech_cancel"),
+};
+
+/* ---------- sticky notes ---------- */
+export const NOTE_COLORS = ["yellow", "pink", "blue", "green", "purple", "gray"] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+export interface Note {
+  id: string;
+  text: string;
+  color: NoteColor;
+  pinned: boolean;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  createdAt: number;
+  updatedAt: number;
+}
+export type NotePatch = Partial<Pick<Note, "text" | "color" | "pinned">>;
+export const notes = {
+  /** A new note near the cursor, focused. */
+  create: () => safeInvoke<Note>("notes_new"),
+  /** Bring every note forward (makes one if there are none). */
+  showAll: () => safeInvoke<number>("notes_show_all"),
+  list: () => safeInvoke<Note[]>("notes_list"),
+  get: (id: string) => safeInvoke<Note | null>("note_get", { id }),
+  update: (id: string, patch: NotePatch) => safeInvoke<Note>("note_update", { id, patch }),
+  remove: (id: string) => safeInvoke<void>("note_delete", { id }),
+};
 
 /* ---------- selected text on screen (captured at the trigger) ---------- */
 export interface CapturedSelection {
@@ -125,6 +169,10 @@ export const EVENTS = {
   cancel: "glint://cancel",
   /** Notch → pill: show this chat (payload: chat id) when the pill opens next. */
   openChat: "glint://open-chat",
+  /** Radial → pill: start dictating into the pill. */
+  dictate: "glint://dictate",
+  /** Rust → the window that started dictation (payload: SpeechEvent). */
+  speech: "glint://speech",
 } as const;
 
 export function on<T>(event: string, fn: (payload: T) => void): () => void {

@@ -38,6 +38,11 @@ fn write_atomic(path: &Path, bytes: &[u8], private: bool) -> Result<(), String> 
     fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
+/// Write a file atomically (temp file + rename), creating its folder.
+pub fn write_file_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_atomic(path, bytes, false)
+}
+
 pub fn read_doc(dir: &Path, name: &str) -> Result<Option<serde_json::Value>, String> {
     let p = doc_path(dir, name)?;
     match fs::read(&p) {

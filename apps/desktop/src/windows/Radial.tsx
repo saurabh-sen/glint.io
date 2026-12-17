@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
-import { EVENTS, glass, on, win } from "../bridge/tauri";
+import { EVENTS, glass, notes, on, send, win } from "../bridge/tauri";
 import { feedback } from "../app/services";
 import {
   BOUNCE,
@@ -40,7 +40,7 @@ const ITEMS: Item[] = [
   {
     id: "notes",
     label: "Notes",
-    enabled: false,
+    enabled: true,
     angle: 120,
     icon: (
       <svg viewBox="0 0 24 24" width={RADIAL.icon} height={RADIAL.icon} aria-hidden>
@@ -51,7 +51,7 @@ const ITEMS: Item[] = [
   {
     id: "dictation",
     label: "Dictation",
-    enabled: false,
+    enabled: true,
     angle: 240,
     icon: (
       <svg viewBox="0 0 24 24" width={RADIAL.icon} height={RADIAL.icon} aria-hidden>
@@ -136,6 +136,14 @@ export function RadialWindow() {
       }
       feedback("select");
       if (item.id === "glint") await win.showPill().catch(() => {});
+      else if (item.id === "dictation") {
+        // Speak into the pill: it opens already listening.
+        await win.showPill().catch(() => {});
+        await send(EVENTS.dictate);
+      } else if (item.id === "notes") {
+        await win.hide("radial").catch(() => {});
+        await notes.create().catch(() => {});
+      }
       setPhase("start");
     },
     [],

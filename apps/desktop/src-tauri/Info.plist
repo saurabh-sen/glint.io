@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Glint listens only while you dictate, to turn your speech into text on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Glint turns your speech into text with Apple's on-device speech recognition. Audio never leaves this Mac.</string>
+</dict>
+</plist>
