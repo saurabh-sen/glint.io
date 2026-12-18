@@ -9,6 +9,7 @@ export function argSummary(tool: ToolName, args: Record<string, unknown>, n = 90
   const key: Partial<Record<ToolName, string>> = {
     bash: "command", read_file: "path", write_file: "path", edit_file: "path", list_dir: "path",
     glob: "pattern", grep: "pattern", find_file: "query", open: "target", rename_move: "from",
+    ui_tree: "app", ui_click: "id", ui_type: "text", key_press: "keys",
   };
   const k = key[tool];
   const v = k && args[k] !== undefined ? String(args[k]) : Object.values(args).map(String).join(" → ");
@@ -20,7 +21,7 @@ export function liveStep(t: Task): string {
   if (t.status === "queued") return "Waiting for the task before it";
   if (t.status === "needs_input") {
     const c = t.toolCalls[t.toolCalls.length - 1];
-    return c ? describeConfirmation(c.tool, c.args).replace(/^Confirm: /, "") : "Waiting for you";
+    return c ? describeConfirmation(c.tool, c.args, t.toolCalls).replace(/^Confirm: /, "") : "Waiting for you";
   }
   const last = t.toolCalls[t.toolCalls.length - 1];
   if (last && last.ok === null) return last.tool === "bash" ? argSummary("bash", last.args) : `${last.tool} ${argSummary(last.tool, last.args)}`;

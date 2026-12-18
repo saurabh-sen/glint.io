@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BYOK_LABELS } from "./labels";
 import type { ByokProvider, LicenceClaims } from "@glint/shared";
-import { EVENTS, apiFetch, folders as foldersApi, on, openExternal, systemInfo, win, type FoldersView, type SystemInfo } from "../bridge/tauri";
+import { EVENTS, apiFetch, folders as foldersApi, on, openExternal, storeRead, storeWrite, systemInfo, win, type FoldersView, type SystemInfo } from "../bridge/tauri";
 import { listModels, modelCapabilities, type OllamaModel } from "../core/ollama";
+import { LIMITS, RecipeBook, describeStep, type Recipe } from "../core/recipes";
+import { DEFAULT_BASE_URLS, DEFAULT_CLOUD_MODELS, DEFAULT_LADDER, VENDOR_LABELS, type Effort } from "../core/cloud";
 import { ApiRequestError } from "../core/apiClient";
 import { entitlement, type LicenceState } from "../core/licence";
 import { chooseTier, formatBytes, simulateDownload, type TierChoice } from "../core/modelManager";
@@ -516,6 +518,8 @@ function SettingsView({ settings, update, goStep }: { settings: Settings; update
       <h1>Settings</h1>
       <p className="lead">{settings.account?.email ?? (settings.localMode ? "Local mode: no account needed" : "")}</p>
 
+      <BrainSection settings={settings} update={update} />
+      <SavedStepsSection settings={settings} update={update} />
       <EngineSection settings={settings} update={update} />
 
       <h2>Approvals</h2>
@@ -642,6 +646,213 @@ function SettingsView({ settings, update, goStep }: { settings: Settings; update
         )}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Brain: which model runs tasks                                       */
+/* ------------------------------------------------------------------ */
+
+const KEY_PAGES: Record<ByokProvider, string> = {
+  anthropic: "https://platform.claude.com/settings/keys",
+  openai: "https://platform.openai.com/api-keys",
+  kimi: "https://platform.moonshot.ai/console/api-keys",
+};
+
+/** Saved steps (core/recipes.ts): replay app tasks Glint has done before, without a model. */
+function SavedStepsSection({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => Promise<void> }) {
+  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  const book = useMemo(() => new RecipeBook({ load: () => storeRead<Recipe[]>("recipes"), save: (r) => storeWrite("recipes", r) }), []);
+  const refresh = useCallback(() => void book.list().then(setRecipes).catch(() => setRecipes([])), [book]);
+  useEffect(refresh, [refresh]);
+  const size = recipes ? new TextEncoder().encode(JSON.stringify(recipes)).length : 0;
+
+  return (
+    <>
+      <h2>Saved steps</h2>
+      <label className="row small" style={{ gap: 8, marginBottom: 8 }}>
+        <input type="checkbox" checked={settings.actionCache} onChange={(e) => void update({ actionCache: e.target.checked })} />
+        Remember the steps of app tasks (open, click, type, keys) and replay them next time without using a model
+      </label>
+      <div className="kv">
+        <span className="k">Saved</span>
+        <span className="row" style={{ gap: 6 }}>
+          <span style={{ flex: 1 }}>
+            {recipes === null ? "…" : `${recipes.length} task${recipes.length === 1 ? "" : "s"} · ${formatBytes(size)} of ${formatBytes(LIMITS.maxBytes)}`}
+          </span>
+          <button className="btn small" disabled={!recipes?.length} onClick={() => void book.clear().then(refresh)}>
+            Clear saved steps
+          </button>
+        </span>
+      </div>
+      {recipes && recipes.length > 0 && (
+        <ul className="small muted" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+          {recipes.slice(0, 5).map((r) => (
+            <li key={r.id}>
+              "{r.prompts[0]}": {r.steps.map(describeStep).join(" → ")}
+              {r.uses ? ` · replayed ${r.uses}×` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="small muted">
+        Kept on this Mac, including the short text typed in those steps. Unused for 30 days → forgotten; at most {LIMITS.maxRecipes} tasks. Tasks that read
+        mail, files or the web are never saved, and every replayed step still asks before anything that sends or deletes.
+      </p>
+    </>
+  );
+}
+
+/** One model of the Claude Auto ladder; saved when the field loses focus. */
+function LadderField({ label, value, fallback, onSave }: { label: string; value: string; fallback: string; onSave: (m: string) => void }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <>
+      <span className="k">{label}</span>
+      <span>
+        <input className="input" value={v} placeholder={fallback} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim() || fallback)} />
+      </span>
+    </>
+  );
+}
+
+function BrainSection({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => Promise<void> }) {
+  const brain = settings.brain;
+  const auto = brain === "claude-auto";
+  const vendor: ByokProvider | null = brain === "ollama" ? null : auto ? "anthropic" : brain;
+  const [saved, setSaved] = useState<string | null>(null);
+  const [key, setKey] = useState("");
+  const [model, setModel] = useState("");
+  const [baseUrl, setBaseUrl] = useState(settings.openaiBaseUrl);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setKey("");
+    setError(null);
+    setSaved(null);
+    if (!vendor) return;
+    setModel(settings.cloudModels[vendor] ?? DEFAULT_CLOUD_MODELS[vendor]);
+    void secrets
+      .get(byokAccount(vendor))
+      .then(setSaved)
+      .catch(() => setSaved(null));
+  }, [vendor, settings.cloudModels]);
+
+  const saveKey = async () => {
+    if (!vendor) return;
+    const k = key.trim();
+    // Other OpenAI-compatible hosts use their own key formats (Groq: gsk_…; a local server may take any text).
+    const custom = vendor === "openai" && settings.openaiBaseUrl !== DEFAULT_BASE_URLS.openai;
+    if (custom ? !k || /\s/.test(k) : !looksLikeKey(vendor, k)) return setError(`That doesn't look like a ${VENDOR_LABELS[vendor]} key.`);
+    await secrets.set(byokAccount(vendor), k);
+    setSaved(k);
+    setKey("");
+    setError(null);
+  };
+  const saveModel = (m: string) => {
+    if (vendor && m.trim() && m.trim() !== settings.cloudModels[vendor]) void update({ cloudModels: { ...settings.cloudModels, [vendor]: m.trim() } });
+  };
+
+  return (
+    <>
+      <h2>Brain</h2>
+      <div className="kv">
+        <span className="k">Model</span>
+        <span>
+          <select className="input" value={brain} onChange={(e) => void update({ brain: e.target.value as Settings["brain"] })}>
+            <option value="ollama">On this Mac (Ollama)</option>
+            <option value="claude-auto">Claude Auto: Haiku, Sonnet or Opus per task</option>
+            <option value="anthropic">Claude, one model (your Anthropic key)</option>
+            <option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq…)</option>
+            <option value="kimi">Kimi (your Moonshot key)</option>
+          </select>
+        </span>
+        {vendor && (
+          <>
+            <span className="k">API key</span>
+            <span className="row" style={{ gap: 6 }}>
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                type="password"
+                autoComplete="off"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                placeholder={saved ? `Saved ${maskKey(saved)}` : vendor === "anthropic" ? "sk-ant-…" : "sk-…"}
+              />
+              <button className="btn small" disabled={!key.trim()} onClick={() => void saveKey()}>
+                Save
+              </button>
+              {saved && (
+                <button
+                  className="btn small"
+                  onClick={() => void secrets.delete(byokAccount(vendor)).then(() => setSaved(null))}
+                >
+                  Remove
+                </button>
+              )}
+            </span>
+            {auto ? (
+              (["Simple tasks", "Standard tasks", "Complex tasks"] as const).map((label, i) => (
+                <LadderField key={label} label={label} value={settings.autoLadder[i]} fallback={DEFAULT_LADDER[i]} onSave={(m) => {
+                  const ladder = [...settings.autoLadder] as Settings["autoLadder"];
+                  ladder[i] = m;
+                  void update({ autoLadder: ladder });
+                }} />
+              ))
+            ) : (
+              <>
+                <span className="k">Model name</span>
+                <span>
+                  <input className="input" value={model} onChange={(e) => setModel(e.target.value)} onBlur={() => saveModel(model)} placeholder={DEFAULT_CLOUD_MODELS[vendor]} />
+                </span>
+              </>
+            )}
+            {vendor === "anthropic" && (
+              <>
+                <span className="k">Thinking</span>
+                <span>
+                  <select className="input" value={settings.claudeEffort} onChange={(e) => void update({ claudeEffort: e.target.value as Effort })}>
+                    <option value="low">Low effort (fastest)</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High (slowest, for hard tasks)</option>
+                  </select>
+                </span>
+              </>
+            )}
+            {vendor === "openai" && (
+              <>
+                <span className="k">API address</span>
+                <span>
+                  <input
+                    className="input"
+                    value={baseUrl}
+                    onChange={(e) => setBaseUrl(e.target.value)}
+                    onBlur={() => baseUrl.trim() !== settings.openaiBaseUrl && void update({ openaiBaseUrl: baseUrl.trim().replace(/\/+$/, "") || DEFAULT_BASE_URLS.openai })}
+                  />
+                </span>
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {vendor && (
+        <p className="small muted">
+          The key stays on this Mac and goes only to {VENDOR_LABELS[vendor]}. Your request, the app context and tool results are sent to it; tools still run here.{" "}
+          <a href="#" onClick={(e) => (e.preventDefault(), void openExternal(KEY_PAGES[vendor]))}>
+            Get a key
+          </a>
+        </p>
+      )}
+      {auto && (
+        <p className="small muted">
+          Each task starts on the cheapest model that fits it and moves up (never down) if it fails twice in a row, repeats a step, runs long or asks for help. The task's story shows the route and the time per model.
+        </p>
+      )}
+      {vendor && !settings.localMode && <div className="banner offline">Turn on Local mode below to use this model without signing in.</div>}
+      {error && <div className="banner error">{error}</div>}
+    </>
   );
 }
 

@@ -8,7 +8,7 @@ import {
   type ToolCall,
   type ToolName,
 } from "@glint/shared";
-import { ALWAYS_ASK, describeConfirmation, needsConfirmation } from "./permissions";
+import { alwaysAsk, describeConfirmation, needsConfirmation } from "./permissions";
 import type { LlmProvider, PriorTurn, ToolExecutor } from "./types";
 
 export { TOO_COMPLEX_HEADLINE };
@@ -21,6 +21,8 @@ export interface SubmitInput {
   selectedText?: string | null;
   /** App the selected text came from. */
   selectedFrom?: string | null;
+  /** App the user was in when they opened Glint. */
+  frontApp?: string | null;
   attachments?: { name: string; bytes: number }[];
   /** Task id chosen by the caller (the pill tracks its turns by it). */
   id?: string;
@@ -45,7 +47,8 @@ export interface OrchestratorDeps {
   tools: ToolExecutor;
   /**
    * Automatic mode (Settings): run steps that would ask for confirmation without asking. Never applies to
-   * ALWAYS_ASK steps (permission requests), and the shell's hard denylist still refuses what it refuses.
+   * `alwaysAsk` steps (permission requests; app actions that send, delete, pay or quit), and the shell's hard
+   * denylist still refuses what it refuses.
    */
   autoApprove?: () => boolean | Promise<boolean>;
   now?: () => number;
@@ -166,6 +169,7 @@ export class Orchestrator {
       prompt: input.prompt.trim(),
       selectedText: input.selectedText ?? null,
       selectedFrom: input.selectedFrom ?? null,
+      frontApp: input.frontApp ?? null,
       chatId: input.chatId ?? null,
       attachments: input.attachments ?? [],
       status: "queued",
@@ -316,7 +320,7 @@ export class Orchestrator {
         const step = await this.guarded(
           id,
           provider.next(
-            { prompt: task.prompt, prior: this.prior.get(id), selectedText: task.selectedText, selectedFrom: task.selectedFrom, attachments: task.attachments, history: task.toolCalls },
+            { prompt: task.prompt, prior: this.prior.get(id), selectedText: task.selectedText, selectedFrom: task.selectedFrom, frontApp: task.frontApp, attachments: task.attachments, history: task.toolCalls },
             ctx.controller.signal,
           ),
         );
@@ -377,7 +381,7 @@ export class Orchestrator {
         this.update(id, { toolCalls: calls, ...(step.note ? { headline: short(step.note, 60) } : {}) });
 
         let confirmed = false;
-        const auto = confirm && !ALWAYS_ASK.has(step.tool) && (this.trusted.has(id) || (await this.deps.autoApprove?.()) === true);
+        const auto = confirm && !alwaysAsk(step.tool, step.args, task.toolCalls) && (this.trusted.has(id) || (await this.deps.autoApprove?.()) === true);
         if (auto) {
           confirmed = true;
         } else if (confirm) {
@@ -435,7 +439,7 @@ export class Orchestrator {
 
   /** Park the task in needs_input until the user answers via `respond`. */
   private waitForUser(id: string, tool: ToolName, args: Record<string, unknown>): Promise<boolean> {
-    this.update(id, { status: "needs_input", headline: describeConfirmation(tool, args) });
+    this.update(id, { status: "needs_input", headline: describeConfirmation(tool, args, this.tasks.get(id)?.toolCalls ?? []) });
     return new Promise<boolean>((resolve) => this.pending.set(id, { call: { tool, args }, resolve }));
   }
 

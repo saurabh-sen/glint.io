@@ -8,7 +8,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const DOCS: [&str; 5] = ["settings", "tasks", "licence", "allowlist", "chats"];
+pub const DOCS: [&str; 6] = ["settings", "tasks", "licence", "allowlist", "chats", "recipes"];
 
 pub fn doc_path(dir: &Path, name: &str) -> Result<PathBuf, String> {
     if !DOCS.contains(&name) {

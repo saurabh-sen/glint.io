@@ -4,7 +4,7 @@ import { EditorContent, Extension, useEditor, type Editor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from "@glint/shared";
-import { EVENTS, on, openPrivacyPane, selection, send, storeRead, storeWrite, win, type CapturedSelection } from "../bridge/tauri";
+import { EVENTS, on, openPrivacyPane, selection, send, storeRead, storeWrite, ui, win, type CapturedSelection } from "../bridge/tauri";
 import { InputError, validateSubmit, type SubmitInput } from "../core/orchestrator";
 import { feedback } from "../app/services";
 import { formatBytes } from "../core/modelManager";
@@ -175,6 +175,7 @@ export function PillWindow() {
       prompt: docToMarkdown(ed.getJSON() as PMNode),
       selectedText: captured?.text ?? null,
       selectedFrom: captured?.app ?? null,
+      frontApp: await ui.frontApp().catch(() => null),
       attachments,
     };
     try {

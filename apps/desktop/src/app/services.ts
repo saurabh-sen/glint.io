@@ -5,6 +5,7 @@ import type { SecretStore } from "../core/secretStore";
 import { EVENTS, apiFetch, send, storeRead, storeWrite, systemInfo, TauriSecretStore, isTauri } from "../bridge/tauri";
 import { MemorySecretStore } from "../core/secretStore";
 import { DEFAULT_OLLAMA_MODEL, DEFAULT_OLLAMA_URL } from "../core/ollama";
+import { DEFAULT_BASE_URLS, DEFAULT_CLOUD_MODELS, DEFAULT_LADDER, type Effort } from "../core/cloud";
 
 export type OnboardingStep = "signin" | "permissions" | "plan" | "byok" | "ondevice" | "tutorial" | "done";
 
@@ -27,6 +28,18 @@ export interface Settings {
   ollamaNumCtx: number;
   /** Let thinking models reason before each step (much slower). */
   ollamaThink: boolean;
+  /** The model that runs tasks in local mode: Ollama on this Mac, or a hosted model with the user's own key. */
+  brain: "ollama" | "claude-auto" | ByokProvider;
+  /** Claude Auto: the [simple, standard, complex] models. */
+  autoLadder: [string, string, string];
+  /** Model name per hosted provider. */
+  cloudModels: Record<ByokProvider, string>;
+  /** Address of the OpenAI-compatible API (OpenAI, OpenRouter, Groq, …). */
+  openaiBaseUrl: string;
+  /** How much Claude thinks per step: low is fastest. */
+  claudeEffort: Effort;
+  /** Save the steps of app tasks and replay them for the same request without a model. */
+  actionCache: boolean;
   /**
    * Steps that change things (edits, writes, non-read-only commands): "ask" waits for Confirm in the notch,
    * "auto" runs them straight away. Permission requests always ask; blocked commands stay blocked.
@@ -51,6 +64,12 @@ export const DEFAULT_SETTINGS: Settings = {
   ollamaModel: DEFAULT_OLLAMA_MODEL,
   ollamaNumCtx: 16_384,
   ollamaThink: false,
+  brain: "ollama",
+  autoLadder: DEFAULT_LADDER,
+  cloudModels: DEFAULT_CLOUD_MODELS,
+  openaiBaseUrl: DEFAULT_BASE_URLS.openai,
+  claudeEffort: "low",
+  actionCache: true,
   islandMaterial: "glass",
   approvalMode: "ask",
   webAccess: true,

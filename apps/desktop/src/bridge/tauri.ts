@@ -27,7 +27,7 @@ import type { FetchLike } from "../core/apiClient";
 export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** The four fixed windows, plus one `note-<id>` window per sticky note. */
-export type WindowLabel = "main" | "radial" | "pill" | "notch";
+export type WindowLabel = "main" | "radial" | "pill" | "notch" | "cursor";
 export type NoteLabel = `note-${string}`;
 export type AnyLabel = WindowLabel | NoteLabel;
 
@@ -39,7 +39,7 @@ export function currentLabel(): AnyLabel {
   // Browser preview (vite dev without Tauri): pick a window with #radial / #pill / #notch / #note-demo.
   const h = location.hash.replace("#", "");
   if (isNoteLabel(h)) return h;
-  return (["radial", "pill", "notch"].includes(h) ? h : "main") as WindowLabel;
+  return (["radial", "pill", "notch", "cursor"].includes(h) ? h : "main") as WindowLabel;
 }
 
 async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -95,6 +95,12 @@ export const notes = {
   get: (id: string) => safeInvoke<Note | null>("note_get", { id }),
   update: (id: string, patch: NotePatch) => safeInvoke<Note>("note_update", { id, patch }),
   remove: (id: string) => safeInvoke<void>("note_delete", { id }),
+};
+
+/* ---------- computer use ---------- */
+export const ui = {
+  /** The app the user was in when they pressed ⌥Space (null if unknown). */
+  frontApp: () => (isTauri() ? safeInvoke<string | null>("ui_front_app") : Promise.resolve(null)),
 };
 
 /* ---------- selected text on screen (captured at the trigger) ---------- */
@@ -173,6 +179,8 @@ export const EVENTS = {
   dictate: "glint://dictate",
   /** Rust → the window that started dictation (payload: SpeechEvent). */
   speech: "glint://speech",
+  /** Rust → cursor window: glide the companion cursor before an app action (payload: Cue). */
+  cursor: "glint://cursor",
 } as const;
 
 export function on<T>(event: string, fn: (payload: T) => void): () => void {
@@ -210,7 +218,7 @@ export function systemInfo(): Promise<SystemInfo> {
 }
 
 /* ---------- storage ---------- */
-export type DocName = "settings" | "tasks" | "licence" | "chats";
+export type DocName = "settings" | "tasks" | "licence" | "chats" | "recipes";
 const mem = new Map<string, unknown>();
 export async function storeRead<T>(name: DocName): Promise<T | null> {
   if (!isTauri()) return (mem.get(name) as T) ?? null;
@@ -332,6 +340,14 @@ export class TauriToolExecutor implements ToolExecutor {
           };
         case "point_at":
           return await text("tool_point_at", { x: Number(args.x ?? 0), y: Number(args.y ?? 0), label: String(args.label ?? "") });
+        case "ui_tree":
+          return await text("ui_tree", { app: optStr(args.app) });
+        case "ui_click":
+          return await text("ui_click", { id: optNum(args.id) ?? 0, confirmed: opts.confirmed });
+        case "ui_type":
+          return await text("ui_type", { text: String(args.text ?? ""), id: optNum(args.id), replace: optBool(args.replace), confirmed: opts.confirmed });
+        case "key_press":
+          return await text("ui_key", { keys: String(args.keys ?? ""), confirmed: opts.confirmed });
       }
     } catch (e) {
       return { ok: false, result: errText(e) };

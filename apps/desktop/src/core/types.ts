@@ -13,6 +13,8 @@ export interface ProviderInput {
   prior?: PriorTurn[];
   selectedText: string | null;
   selectedFrom?: string | null;
+  /** App the user was in when they opened Glint. */
+  frontApp?: string | null;
   attachments: { name: string; bytes: number }[];
   history: ToolCall[];
 }

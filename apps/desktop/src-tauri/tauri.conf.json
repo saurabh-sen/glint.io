@@ -68,6 +68,21 @@
         "visibleOnAllWorkspaces": true,
         "focusable": false,
         "acceptFirstMouse": true
+      },
+      {
+        "label": "cursor",
+        "title": "Glint Cursor",
+        "width": 400,
+        "height": 300,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "shadow": false,
+        "visibleOnAllWorkspaces": true,
+        "focusable": false
       }
     ],
     "security": {

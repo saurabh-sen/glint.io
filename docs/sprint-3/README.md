@@ -119,3 +119,58 @@ In local mode the main window doesn't open on its own. Open Settings from the tr
 - Rust owns the notes (`notes.json` in the app data dir). Windows patch only their own note (`note_update`), so two windows can't overwrite each other. Moves and resizes are tracked from window events. A background thread saves at most about once a second, and once more on quit.
 - Entry points: Radial → Notes (new note at the cursor), tray → New Note / Show Notes, ⌘N inside a note. All notes reopen at startup.
 - Pinned notes float on top (the floating level, still below the radial and pill). Delete asks once ("Delete?") unless the note is empty.
+
+## Computer use, phase 1: driving apps through Accessibility (17 Dec 2026)
+
+Glint can now work inside other apps, like Skydive and Freefall: it reads an app's window as text and clicks,
+types and presses keys there. It works with any model that can call tools, including text-only Ollama models,
+because nothing is a screenshot yet.
+
+### Tools (`src-tauri/src/ui.rs`, the model's descriptions in `core/ollama.ts → TOOL_SPECS`)
+
+| Tool | What it does | Asks first? |
+|---|---|---|
+| `ui_tree(app?)` | Numbered list of the front window's elements, plus the menu bar: `[12] Button "Send" (840,612 80×28)`. Default app: the one in front, else the one the user was in when they pressed ⌥Space. | No |
+| `ui_click(id)` | Presses the element (`AXPress`: no mouse movement). Rows, cells and web text without a press action get a real mouse click at their centre. | Yes |
+| `ui_type(text, id?, replace?)` | Focuses the field and types (keyboard events to that app; a newline is Return), or sets the field's value with `replace`. | Yes |
+| `key_press(keys)` | One shortcut or key: `cmd+t`, `cmd+shift+n`, `return`, `escape`, `down`, `page_down`. | Yes |
+
+- **Snapshots.** Each `ui_tree` keeps the listed elements (retained AX references) until the next one, so ids from an older snapshot fail with "call ui_tree again". The model gets only the latest snapshot in full; older ones are stubbed (`trimSnapshots`), so a long task fits Ollama's context.
+- **Electron apps** (Slack, VS Code, Discord) build their tree when Glint sets `AXManualAccessibility`. Menus: a closed menu's items aren't listed; an open one's are.
+- **Limits:** 250 elements and 6,000 visited nodes per snapshot; 2.5 s per snapshot; 4,000 characters per `ui_type`. `MAX_TOOL_CALLS` is now 60, because driving an app takes many small steps.
+
+### Safety (enforced in Rust, whatever the model says)
+- Every action needs `confirmed`. The notch names the element from the latest snapshot ("Confirm: click Button "Send" in Mail"), and "Allow for this task" skips the rest of the task's questions.
+- **Always asks, even in automatic mode or after "Allow for this task"** (`permissions.ts → alwaysAsk`):
+  - clicking anything labelled send, delete, remove, trash, pay, buy, order, post, publish, submit, share, reply, sign out, quit or unsubscribe;
+  - clicking an element missing from the latest snapshot;
+  - Return, ⌘⌫, ⌘Q and ⌘W;
+  - typed text that contains a line break.
+- Glint never acts on its own windows, and never reads or types into password fields: not by element, not when the focused field is one, and not with shortcuts like ⌘V.
+- A fallback mouse click puts the pointer back where the user left it.
+- **Takeover.** Before each action Glint waits for the keyboard and mouse to be still for 0.6 s (up to 3 s). If the user keeps using them, the action is refused and the model is told to stop.
+- **Needs the Accessibility permission.** Without it the tools tell the model to call `ask_permission` with `accessibility`. Dev builds can lose the permission after a rebuild, because the binary's identity changes. Remove Glint from the list and add it again.
+
+### Choosing the model (Settings → Brain)
+- **Options.** On this Mac (Ollama, the default), Claude (your Anthropic key), OpenAI-compatible (OpenAI, OpenRouter, Groq, DeepSeek; set the API address), or Kimi. The key is saved with the other BYOK keys (`secretStore`, a 0600 file for now; Keychain is still a TODO) and is sent only to that provider.
+- **Code.** `core/cloud.ts`: `ClaudeProvider` (official `@anthropic-ai/sdk`, routed through Tauri's HTTP client) and `OpenAiCompatibleProvider` (`/chat/completions`). `Notch.tsx → resolveProvider` picks one in local mode. With Ollama as the brain, a saved key also serves the local model's `escalate_to_cloud` hand-off.
+- **Claude Opus 5.5 specifics.** Thinking can't be turned off, so speed is set with effort (Settings → Thinking, default low). One tool call per step (`disable_parallel_tool_use`); no forced `tool_choice` (400 on this model). Each provider instance serves one task and replays Claude's own turns, thinking blocks included, unchanged; the system prompt is fixed for the task. Snapshots are not trimmed for Claude, because editing earlier turns breaks thinking-block binding and the prompt cache. Automatic prompt caching (`cache_control`) covers the system prompt, the tools and the earlier steps.
+- **Claude Auto** (`core/route.ts`). `pickTier` (instant rules, no model call) splits each request into actions ("open Brave and then YouTube" is 2) and starts it on the tier of its hardest action: Haiku 5.5 for quick actions (open, go to, click, press, search, questions), Sonnet 5.5 for writing (write, reply, draft, create, rename), Opus 5.5 for analysis, reports, spreadsheets, charts, code, 4+ actions that include writing, attachments or 400+ characters. Every chat message is a new task, so each request is sorted on its own: a quick request after a complex one goes back to Haiku. `shouldEscalate` moves it up, never down, after 2 failed steps in a row, a repeated step, a step budget (Haiku 8, Sonnet 20), an empty answer, or when the model calls `ask_stronger_model`. The tools and system prompt are the same on every tier, so earlier turns and their thinking blocks are replayed unchanged after a move (Opus 5.5 reads Haiku 5.5 and Sonnet 5.5 blocks). Each move starts with a cold prompt cache. The story shows the route and the speed per model.
+- **Speed.** Each finished task's story ends with model calls, model time, output tokens and the share of input read from the cache. Every request is also logged to the notch window's console (`[glint] Claude · … step N: … ms`).
+- **HTTP.** `capabilities/default.json` allows api.anthropic.com, api.openai.com, api.moonshot.ai/.cn, openrouter.ai, api.groq.com and api.deepseek.com. Any other provider's host must be added there.
+
+### Saved steps (`core/recipes.ts`)
+- **What's saved.** When a task finishes using only `open`, `ui_tree`, `ui_click`, `ui_type` and `key_press`, its successful steps are saved under the normalised request. `ui_tree` steps and failed attempts are left out. Clicks and typing into a field are saved by target (`{app, "Button \"Reload\"", nth}`), not by id. Never saved: tasks that used any other tool (mail, files, web, shell: their answers change), typed text over 60 characters or with line breaks (composed content), or more than 25 steps.
+- **Replay.** `RecipeProvider` sits between `QuickActionProvider` and the model. On an exact (normalised) match, it emits the saved steps through the orchestrator, so confirmations, `alwaysAsk`, the idle check and the takeover rule still apply. A targeted step first emits `ui_tree` (up to 3 tries, 0.7 s apart) and clicks the element's new id. A missing target, a failed or skipped step, or anything unexpected hands the task to the model. The model's `ClaudeProvider` receives the steps already done as `<steps-already-done>` text, not as tool turns without thinking blocks. The task is then saved again from the path that worked.
+- **Reworded requests.** If no exact match exists but saved recipes share at least half of the request's keywords (`candidates`), Claude Haiku 5.5 (thinking off, 16 tokens) is asked which routine does exactly this, or none. This happens only when the brain is Claude or Claude Auto. A pick also saves the new wording, so next time it's an exact match. With Ollama or OpenAI-compatible brains, only exact matches replay.
+- **Limits.** At most 200 recipes and 1 MB in the `recipes` document. Entries unused for 30 days are forgotten, and the least recently used go first. A recipe is dropped after 2 replays that fell back to the model. Settings → Saved steps has the switch, the list and Clear.
+
+### Check it by hand
+- `cargo test --lib ui::live -- --ignored --nocapture` prints Finder's snapshot. It only reads, but the terminal needs the Accessibility permission.
+- In the app: open TextEdit with a new document, then ⌥Space → Glint and type "type hello world in TextEdit".
+
+### Next phases
+2. Screenshots for vision models: an image channel in `ToolCall`, plus Screen Recording permission. This is the fallback for apps with poor Accessibility, such as canvases, games and some web content.
+3. Guide mode: point, highlight and draw on screen without acting. This builds on `point_at`, which only emits coordinates today.
+4. Voice: push to talk straight into a task, using the existing dictation.
+5. Scrolling, dragging, and the overlay that shows where Glint will act.

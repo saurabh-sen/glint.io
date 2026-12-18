@@ -4,7 +4,7 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Runtime, WebviewWindo
 
 /// Radial window: the menu (bubbles on a 66 pt ring, sector arc at 98 pt) plus room for its glow.
 pub const RADIAL_SIZE: f64 = 280.0;
-pub const LABELS: [&str; 4] = ["main", "radial", "pill", "notch"];
+pub const LABELS: [&str; 5] = ["main", "radial", "pill", "notch", "cursor"];
 
 fn win<R: Runtime>(app: &AppHandle<R>, label: &str) -> Result<WebviewWindow<R>, String> {
     app.get_webview_window(label)

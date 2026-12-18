@@ -512,3 +512,23 @@ body.note-window { background: transparent; }
 .note-status .link { color: inherit; text-decoration: underline; background: none; border: none; padding: 0; }
 .note-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
 .note.gone { display: grid; place-items: center; font-size: 12px; color: #555; background: #eee; }
+
+/* ---------- companion cursor (window `cursor`) ---------- */
+body.cursor-window { background: transparent; overflow: hidden; pointer-events: none; }
+.companion { position: fixed; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 0 10px rgba(124, 243, 255, 0.55)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
+.companion.gliding { transition: transform 480ms cubic-bezier(0.22, 0.8, 0.24, 1); }
+.companion-arrow { display: block; transform: translate(-3px, -2px); animation: companion-in 200ms ease-out; }
+.companion-label {
+  position: absolute; left: 20px; top: 24px; white-space: nowrap; font: 600 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #fff; padding: 5px 9px; border-radius: 999px; background: linear-gradient(135deg, rgba(36, 200, 219, 0.92), rgba(139, 92, 246, 0.92));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+}
+.companion-label kbd { font: inherit; }
+.companion-dots::after { content: "…"; display: inline-block; width: 1em; animation: companion-dots 0.9s steps(3, end) infinite; overflow: hidden; vertical-align: bottom; }
+.companion-ripple {
+  position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid rgba(124, 243, 255, 0.95); animation: companion-ripple 600ms ease-out forwards;
+}
+@keyframes companion-in { from { opacity: 0; transform: translate(-3px, -2px) scale(0.6); } to { opacity: 1; transform: translate(-3px, -2px) scale(1); } }
+@keyframes companion-ripple { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes companion-dots { from { width: 0; } to { width: 1em; } }

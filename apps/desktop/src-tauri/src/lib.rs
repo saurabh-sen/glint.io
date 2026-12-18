@@ -3,6 +3,7 @@
 //! without asking, everything else after the user confirms. The other spawned process is the fixed `ioreg`
 //! query in `system.rs`; `open` goes through the opener plugin.
 
+pub mod companion;
 pub mod fs_tools;
 pub mod glass;
 pub mod guard;
@@ -15,6 +16,7 @@ pub mod speech;
 pub mod storage;
 pub mod system;
 pub mod tools;
+pub mod ui;
 pub mod web;
 mod windows;
 
@@ -276,6 +278,35 @@ fn tool_point_at(app: AppHandle, x: f64, y: f64, label: String) -> Result<String
     Ok(format!("Pointing at {label} ({x:.0}, {y:.0})"))
 }
 
+/* ---------------- computer use (Accessibility; see ui.rs) ---------------- */
+
+/// Numbered list of the target app's window elements. `app` names a running app; default: the app in front.
+#[tauri::command]
+async fn ui_tree(app: Option<String>) -> Result<String, String> {
+    blocking(move || ui::tree(app.as_deref())).await
+}
+
+#[tauri::command]
+async fn ui_click(id: usize, confirmed: bool) -> Result<String, String> {
+    blocking(move || ui::click(id, confirmed)).await
+}
+
+#[tauri::command]
+async fn ui_type(text: String, id: Option<usize>, replace: Option<bool>, confirmed: bool) -> Result<String, String> {
+    blocking(move || ui::type_text(&text, id, replace.unwrap_or(false), confirmed)).await
+}
+
+/// The app the user was in when they pressed ⌥Space (sent to the model as context).
+#[tauri::command]
+fn ui_front_app() -> Option<String> {
+    ui::front_app()
+}
+
+#[tauri::command]
+async fn ui_key(keys: String, confirmed: bool) -> Result<String, String> {
+    blocking(move || ui::key_press(&keys, confirmed)).await
+}
+
 /// Open one of a fixed set of Privacy & Security panes (the user grants Glint a permission there).
 #[tauri::command]
 fn open_privacy_pane(app: AppHandle, pane: String) -> Result<(), String> {
@@ -487,6 +518,8 @@ pub fn run() {
                             windows::show_radial(app).ok(); // closes it
                             return;
                         }
+                        // The app the user was in: computer-use tools act on it while Glint's windows are in front.
+                        ui::remember_frontmost();
                         // Note the frontmost app now (instant), read its selection in the background so a slow
                         // app never delays the menu.
                         if let Some(target) = selection::target() {
@@ -584,6 +617,13 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("notch") {
                 w.set_ignore_cursor_events(true).ok();
             }
+            // The companion cursor: click-through, never takes the keyboard, shown over the app Glint acts in.
+            if let Some(w) = app.get_webview_window(companion::LABEL) {
+                w.set_ignore_cursor_events(true).ok();
+                panel::make_panel(&w, panel::Keys::Never, true);
+                let handle = app.handle().clone();
+                ui::set_cue(Box::new(move |kind, x, y, label| companion::show(&handle, kind, x, y, label)));
+            }
             // Panels, not windows: only panels may appear over another app's full-screen Space.
             for (label, keys, stationary) in [
                 ("notch", panel::Keys::Never, true),
@@ -674,6 +714,11 @@ pub fn run() {
             tool_bash,
             tool_cancel,
             tool_point_at,
+            ui_tree,
+            ui_click,
+            ui_type,
+            ui_key,
+            ui_front_app,
             get_allowlist,
             set_allowlist,
             system_info,

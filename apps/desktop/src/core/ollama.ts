@@ -144,15 +144,43 @@ export const TOOL_SPECS: ToolSpec[] = [
     ),
   ),
   fn(
+    "ui_tree",
+    "See an app's front window as a numbered list of its elements (buttons, fields, menus, text, with positions). Call it before acting on an app and again after every action: ids change with each call.",
+    obj({ app: str("App name, e.g. `Mail` or `Safari`. Omit for the app the user was in.") }),
+  ),
+  fn(
+    "ui_click",
+    "Click (press) element [id] from the latest ui_tree. The user confirms first.",
+    obj({ id: int("Element id from the latest ui_tree.") }, ["id"]),
+  ),
+  fn(
+    "ui_type",
+    "Type text into element [id] from the latest ui_tree (or, without id, into whatever is focused). A newline presses Return. Never for passwords. The user confirms first.",
+    obj(
+      {
+        text: str("The text to type."),
+        id: int("Element id of the field to type into."),
+        replace: bool("Replace the field's current text instead of adding to it."),
+      },
+      ["text"],
+    ),
+  ),
+  fn(
+    "key_press",
+    "Press one key or shortcut in the app, e.g. `cmd+t`, `cmd+shift+n`, `return`, `escape`, `down`, `page_down`, `tab`. One combination per call. The user confirms first.",
+    obj({ keys: str("The key combination.") }, ["keys"]),
+  ),
+  fn(
     ESCALATE_TOOL,
     "Hand the task to a stronger cloud model. Use ONLY when the task truly needs something you lack: understanding images, or reasoning far beyond you. For current information use web_search instead. Never escalate file, folder or shell work; do that yourself with the tools.",
     obj({ reason: str("One sentence: why you can't do it locally.") }, ["reason"]),
   ),
 ];
 
-const TOOL_NAMES = new Set<string>(ToolName.options);
+export const TOOL_NAMES = new Set<string>(ToolName.options);
 
-export function systemPrompt(ctx: AgentContext): string {
+/** `cloud`: the prompt for a hosted model, which has no stronger model to hand work to. */
+export function systemPrompt(ctx: AgentContext, opts: { cloud?: boolean } = {}): string {
   const now = ctx.now ?? new Date();
   const folders = ctx.folders.length ? ctx.folders.map((f) => `- ${f}`).join("\n") : "- (none yet: ask the user to add one in Settings)";
   return [
@@ -174,9 +202,12 @@ export function systemPrompt(ctx: AgentContext): string {
     "- To open an app, website, file or folder, call the open tool (apps by name, e.g. Calendar). Never say you opened, ran, created or changed anything unless a tool call in this conversation did it.",
     "- macOS actions go through bash with osascript, e.g. empty the Trash: osascript -e 'tell application \"Finder\" to empty trash'. Don't refuse system tasks or hand them back as manual steps: try them.",
     "- If a step fails for lack of a macOS permission, call ask_permission with the right pane, then retry the step once the user has allowed it.",
+    "- To do something inside an app (click, fill a form, send, navigate), drive it: open it if needed, call ui_tree, act on an element by its [id] with ui_click / ui_type / key_press, then call ui_tree again to check the result before the next action. Prefer keyboard shortcuts you know (cmd+n, cmd+f, cmd+l) when they save steps.",
+    "- If the user asks you to write or fill in something without saying exactly what, write something short and fitting yourself (e.g. a friendly test line) instead of asking. Asking is for things you can't sensibly choose.",
+    "- When driving apps: never type passwords, payment or card details (ask the user). Before anything that sends, buys, deletes or posts, make sure it is what the user asked for. If a tool says the user took over, stop and say so.",
     `- ${CONTEXT_GUIDE}`,
     "- For anything current (prices, rates, news, weather, today's facts), search with web_search, read a page with web_fetch if needed, and answer with the number or fact plus its source and date. Never guess current values.",
-    `- Only call ${ESCALATE_TOOL} for images or reasoning far beyond you. File, shell and web work always stays with you.`,
+    ...(opts.cloud ? [] : [`- Only call ${ESCALATE_TOOL} for images or reasoning far beyond you. File, shell and web work always stays with you.`]),
     "",
     "- This is a chat: earlier messages are earlier turns. Use them for follow-ups (\"and in euros?\", \"delete those\").",
     "",
@@ -196,18 +227,22 @@ interface ChatMessage {
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}\n… ${s.length - n} more characters cut` : s);
 
-function userMessage(input: ProviderInput): string {
+export function userMessage(input: ProviderInput): string {
   return buildUserMessage({
     prompt: input.prompt,
     selectedText: input.selectedText ? cut(input.selectedText, 8000) : null,
     selectedFrom: input.selectedFrom,
+    frontApp: input.frontApp,
     attachments: input.attachments,
   });
 }
 
+/** A tool call's result as the model reads it. */
+export const resultText = (c: ToolCall): string =>
+  c.ok === false ? `ERROR: ${c.result ?? "failed"}` : c.ok === null ? "(no result)" : c.result?.trim() ? cut(c.result, MODEL_RESULT_CHARS) : "(no output)";
+
 function toolMessages(c: ToolCall): ChatMessage[] {
-  const result =
-    c.ok === false ? `ERROR: ${c.result ?? "failed"}` : c.ok === null ? "(no result)" : c.result?.trim() ? cut(c.result, MODEL_RESULT_CHARS) : "(no output)";
+  const result = resultText(c);
   return [
     { role: "assistant", content: "", tool_calls: [{ function: { name: c.tool, arguments: c.args } }] },
     { role: "tool", tool_name: c.tool, content: result },
@@ -220,12 +255,21 @@ const priorMessages = (t: PriorTurn): ChatMessage[] => [
   { role: "assistant", content: t.answer },
 ];
 
+/** What replaces an older ui_tree result: its ids are dead anyway, and screens are long. */
+export const OLD_SNAPSHOT = "(older snapshot removed; its ids no longer work. Use the latest ui_tree.)";
+
+/** Every ui_tree result but the latest one, stubbed: a task that drives an app reads many long snapshots. */
+export function trimSnapshots(history: ToolCall[]): ToolCall[] {
+  const last = history.map((c) => c.tool).lastIndexOf("ui_tree");
+  return history.map((c, i) => (c.tool === "ui_tree" && i < last && c.ok ? { ...c, result: OLD_SNAPSHOT } : c));
+}
+
 export function buildMessages(input: ProviderInput, ctx: AgentContext): ChatMessage[] {
   return [
     { role: "system", content: systemPrompt(ctx) },
     ...(input.prior ?? []).flatMap(priorMessages),
     { role: "user", content: userMessage(input) },
-    ...input.history.flatMap(toolMessages),
+    ...trimSnapshots(input.history).flatMap(toolMessages),
   ];
 }
 
@@ -286,7 +330,7 @@ export function splitFinal(content: string): { headline: string; result: string 
   return { headline: plain(headline) || "Done", result: text };
 }
 
-function story(history: ToolCall[]): string {
+export function story(history: ToolCall[]): string {
   if (history.length === 0) return "Answered directly, no tools needed.";
   const counts = new Map<string, number>();
   for (const c of history) counts.set(c.tool, (counts.get(c.tool) ?? 0) + 1);

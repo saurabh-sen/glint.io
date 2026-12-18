@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { MAX_TOOL_CALLS, statusColour, type Task, type ToolName } from "@glint/shared";
+import { MAX_TOOL_CALLS, statusColour, type ByokProvider, type Task, type ToolName } from "@glint/shared";
 import { homeDir } from "@tauri-apps/api/path";
 import { EVENTS, apiFetch, folders, isTauri, notch, on, openPrivacyPane, send, storeRead, storeWrite, TauriToolExecutor, win, type NotchGeometry } from "../bridge/tauri";
 import { Answer } from "../app/Answer";
@@ -8,7 +8,10 @@ import { PANEL, collapsedSize, openHeight, pendingText, summarize } from "../cor
 import { answerLine, argSummary, elapsed, liveStep, timeAgo, tookText } from "../core/taskText";
 import { Orchestrator, type SubmitInput } from "../core/orchestrator";
 import { MockByokProvider, NoPlanError, pickProvider } from "../core/providers";
-import { CloudDiversionProvider, OllamaProvider } from "../core/ollama";
+import { CloudDiversionProvider, OllamaProvider, type AgentContext } from "../core/ollama";
+import { VENDOR_LABELS, claudeMatcher, cloudProvider } from "../core/cloud";
+import { RecipeBook, RecipeProvider, type Recipe } from "../core/recipes";
+import type { LlmProvider } from "../core/types";
 import { QuickActionProvider } from "../core/quickActions";
 import { paneLabel, type PrivacyPane } from "../core/permissions";
 import { entitlement } from "../core/licence";
@@ -39,28 +42,49 @@ const ACTIVE = new Set(["queued", "running", "needs_input"]);
 
 /** The single orchestrator instance for the whole app lives in the (always-alive) notch window. */
 function createOrchestrator(): Orchestrator {
-  const model = (s: Settings) =>
-    new OllamaProvider({ baseUrl: s.ollamaUrl, model: s.ollamaModel, numCtx: s.ollamaNumCtx, think: s.ollamaThink }, apiFetch, async () => ({
-      home: await homeDir().catch(() => "~"),
-      folders: (await folders.get().catch(() => null))?.resolved ?? [],
-    }));
+  const context = async (): Promise<AgentContext> => ({
+    home: await homeDir().catch(() => "~"),
+    folders: (await folders.get().catch(() => null))?.resolved ?? [],
+  });
+  const model = (s: Settings) => new OllamaProvider({ baseUrl: s.ollamaUrl, model: s.ollamaModel, numCtx: s.ollamaNumCtx, think: s.ollamaThink }, apiFetch, context);
+  /** A hosted model with the user's own key (Settings → Brain). */
+  const hosted = async (s: Settings, brain: ByokProvider | "claude-auto") => {
+    const vendor: ByokProvider = brain === "claude-auto" ? "anthropic" : brain;
+    const ladder = brain === "claude-auto" ? s.autoLadder : undefined;
+    const apiKey = await secrets.get(byokAccount(vendor)).catch(() => null);
+    if (!apiKey) throw new Error(`Add your ${VENDOR_LABELS[vendor]} API key in Settings → Brain`);
+    const baseUrl = vendor === "openai" ? s.openaiBaseUrl : undefined;
+    return cloudProvider({ vendor, apiKey, model: s.cloudModels[vendor] ?? "", effort: s.claudeEffort, baseUrl, ladder }, apiFetch, context);
+  };
   // Simple "open X" commands run directly; everything else goes to the model.
-  const ollama = (s: Settings) => new QuickActionProvider(model(s));
+  // Saved steps: replay a request Glint has done before, without a model (Settings → Saved steps).
+  const book = new RecipeBook({ load: () => storeRead<Recipe[]>("recipes"), save: (r) => storeWrite("recipes", r) });
+  /** Quick commands first, then saved steps, then the model. A Claude key lets Haiku match reworded requests. */
+  const wrap = async (s: Settings, inner: LlmProvider) => {
+    if (!s.actionCache) return new QuickActionProvider(inner);
+    const claudeKey = s.brain === "anthropic" || s.brain === "claude-auto" ? await secrets.get(byokAccount("anthropic")).catch(() => null) : null;
+    return new QuickActionProvider(new RecipeProvider(inner, book, claudeKey ? claudeMatcher(claudeKey, apiFetch) : null));
+  };
+  const ollama = (s: Settings) => wrap(s, model(s));
   // The pill opened: load the model and cache the instructions while the user types.
   on(EVENTS.warm, () => {
     void loadSettings()
-      .then((s) => (s.localMode || s.plan === "on_device" ? model(s).warm() : undefined))
+      .then((s) => ((s.localMode && s.brain === "ollama") || s.plan === "on_device" ? model(s).warm() : undefined))
       .catch(() => {});
   });
   return new Orchestrator({
     tools: new TauriToolExecutor(),
     autoApprove: async () => (await loadSettings()).approvalMode === "auto",
-    // TODO(cloud-diversion): return the user's BYOK provider (or Glint's hosted model) here.
-    resolveFallback: async (reason) => new CloudDiversionProvider(reason),
+    // The local model handed off: use the hosted model whose key the user saved, if any.
+    resolveFallback: async (reason) => {
+      const s = await loadSettings();
+      const vendor = s.brain === "ollama" ? s.byokProvider : s.brain;
+      return hosted(s, vendor).catch(() => new CloudDiversionProvider(reason));
+    },
     resolveProvider: async () => {
       const s = await loadSettings();
       // Core mode while auth and the database are postponed: no account, plan or licence needed.
-      if (s.localMode) return ollama(s);
+      if (s.localMode) return s.brain === "ollama" ? ollama(s) : wrap(s, await hosted(s, s.brain));
       if (s.plan === "none") throw new NoPlanError();
       if (s.plan === "on_device") {
         if (!s.modelReady) throw new Error("Finish the model download first (Settings).");
@@ -72,7 +96,7 @@ function createOrchestrator(): Orchestrator {
         }
       }
       const byok = new MockByokProvider(s.byokProvider, () => secrets.get(byokAccount(s.byokProvider)), { latencyMs: 450 });
-      return pickProvider(s.plan, { local: ollama(s), byok });
+      return pickProvider(s.plan, { local: await ollama(s), byok });
     },
   });
 }
@@ -519,7 +543,9 @@ function PermissionRow({ task, pane, reason, orch }: { task: Task; pane: unknown
   );
 }
 
-const ACTION_LABEL: Partial<Record<ToolName, string>> = { bash: "Run", edit_file: "Apply", write_file: "Write", rename_move: "Rename" };
+const ACTION_LABEL: Partial<Record<ToolName, string>> = {
+  bash: "Run", edit_file: "Apply", write_file: "Write", rename_move: "Rename", ui_click: "Click", ui_type: "Type", key_press: "Press",
+};
 
 /** A task waiting for approval: what it wants to do, and the buttons, right in the row. */
 function NeedsYouRow({ task, orch, onOpen }: { task: Task; orch: Orchestrator; onOpen: (id: string) => void }) {
