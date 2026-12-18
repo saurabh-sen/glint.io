@@ -100,4 +100,8 @@ await png(tile, 192, join(web, "public/icons/icon-192.png"));
 await png(tile, 512, join(web, "public/icons/icon-512.png"));
 await png(maskable, 512, join(web, "public/icons/maskable-512.png"));
 await png(mac, 1024, join(here, "glint-app-icon-1024.png"));
+// Menu-bar icon: a black glint on transparent, drawn as a macOS template image (macOS recolours it for light and
+// dark menu bars). 18 pt glyph in a 22 pt square, saved at 2x.
+const tray = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><path d="${star(21, 23, 17, 0.14)}" fill="#000"/><path d="${star(36, 8, 5, 0.16)}" fill="#000"/></svg>`;
+await png(tray, 44, join(root, "apps/desktop/src-tauri/icons/tray-template.png"));
 console.log("icons written");

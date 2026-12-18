@@ -609,8 +609,14 @@ pub fn run() {
                     "quit" => app.exit(0),
                     _ => {}
                 });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
+            // A black glint drawn as a template image: macOS tints it to match the menu bar (light, dark, selected).
+            match tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png")) {
+                Ok(icon) => tray = tray.icon(icon).icon_as_template(true),
+                Err(_) => {
+                    if let Some(icon) = app.default_window_icon() {
+                        tray = tray.icon(icon.clone());
+                    }
+                }
             }
             tray.build(app)?;
 
