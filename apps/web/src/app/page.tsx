@@ -1,57 +1,79 @@
-import { HeroMock } from "@/components/landing/hero-mock";
+import { NotchMoods, ProductScene, RadialDisc } from "@/components/landing/product-scene";
 import { SiteFooter, SiteHeader } from "@/components/landing/chrome";
 import { WaitlistForm } from "@/components/landing/waitlist-form";
 import type { ReactNode } from "react";
 
 const steps = [
-  { n: "1", title: "Hold Fn and click", body: "Anywhere on your Mac. Glint's radial menu opens right at your cursor, no window switching." },
-  { n: "2", title: "Ask about what you're looking at", body: "Selected text, a file in Finder or the screen itself. Type a quick prompt in the Glint pill or pick an action." },
-  { n: "3", title: "Watch the notch", body: "Glint works in the background. The notch glows green when it's done, yellow if it needs you, red if it couldn't." },
+  {
+    n: "1",
+    title: "Press ⌥Space",
+    body: "Anywhere on your Mac. Glint's radial opens at your cursor: ask, dictate, or jot a note. No window to switch to.",
+  },
+  {
+    n: "2",
+    title: "Say what you need",
+    body: "“Reply to Priya that I'll join at 11.” “Open YouTube in Brave.” Type it in the pill or say it out loud.",
+  },
+  {
+    n: "3",
+    title: "Watch it happen",
+    body: "Glint's own cursor glides to each button and types for you. The notch glows while it works and asks before anything risky.",
+  },
 ];
 
 const features = [
   {
-    title: "Radial menu",
-    body: "Hold Fn and click to fan out actions around your cursor: ask, explain, summarise, rewrite, find a file.",
-    icon: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
+    title: "Does it in your apps",
+    body: "Clicks buttons, fills fields, types and presses shortcuts in Mail, Safari, Brave, Notes, Finder and other Mac apps.",
+    icon: "M4 5h16v11H4Z M9 20h6 M12 16v4",
   },
   {
-    title: "Glint pill",
-    body: "A tiny prompt bar that appears where you're working. It already knows what you selected.",
-    icon: "M4 9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z M8 12h8",
+    title: "Its own cursor",
+    body: "A cyan cursor shows every move before it happens. Your own pointer stays where you left it, and touching the keyboard stops Glint.",
+    icon: "M5 3v15l4.2-3.9 2.8 6.4 2.8-1.2-2.7-6.2H18Z",
   },
   {
-    title: "Notch status",
-    body: "Results live in the notch: green for done, yellow when Glint needs input, red when a task failed.",
-    icon: "M3 5h18M8 5v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V5",
-  },
-  {
-    title: "On-device privacy",
-    body: "On the On-device plan the model runs on your Mac. Prompts, files and screenshots never leave it.",
+    title: "Asks before it sends",
+    body: "Send, delete, pay, Return: Glint stops and asks in the notch first. It never types passwords or card details.",
     icon: "M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z M9 12l2 2 4-4",
+  },
+  {
+    title: "Your choice of brain",
+    body: "A free local model with Ollama, or your own Claude, OpenAI or Kimi key. Swap it in Settings at any time.",
+    icon: "M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-2 5 3 3 0 0 0 3 5 3 3 0 0 0 5 1V5a3 3 0 0 0-3-1Z M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 2 5 3 3 0 0 1-3 5 3 3 0 0 1-5 1",
+  },
+  {
+    title: "Claude Auto",
+    body: "Quick jobs go to Claude Haiku, writing to Sonnet, analysis to Opus. Glint moves up a model only if a task needs it, so you pay less.",
+    icon: "M4 18h4V12H4Z M10 18h4V8h-4Z M16 18h4V4h-4Z",
+  },
+  {
+    title: "Remembers the steps",
+    body: "Do a task once and Glint saves its steps. Ask again and it replays them instantly, with no model call and no tokens spent.",
+    icon: "M12 8v4l3 2 M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5",
   },
 ];
 
 const faqs = [
   {
     q: "Which Macs does Glint support?",
-    a: "Apple silicon Macs (M1 or newer) on a recent version of macOS. The On-device plan works best with 16 GB of RAM or more; 8 GB Macs get a smaller model.",
+    a: "Apple silicon Macs (M1 or newer) on a recent version of macOS. Glint needs the Accessibility permission to click and type in other apps; it asks the first time.",
   },
   {
-    q: "What does “bring your own key” mean?",
-    a: "You paste an API key from Anthropic, OpenAI or Kimi into Glint. Requests go straight from your Mac to that provider, billed to your account. Glint itself is free on this plan.",
+    q: "Do I need to pay for an AI model?",
+    a: "No. Glint can run on a free local model with Ollama, entirely on your Mac. For harder tasks you can paste your own Claude, OpenAI or Kimi API key and pay that provider for what you use. Claude Auto and saved steps keep that bill small.",
   },
   {
-    q: "Does anything I ask get sent to Glint's servers?",
-    a: "No. Your prompts, selected text, files and screenshots are never sent to us. The app only sends anonymous counts (how many tasks ran, how many failed) and licence checks.",
+    q: "Can Glint do something I didn't want?",
+    a: "Glint asks before every change by default, and always before anything that sends, deletes, pays or presses Return, even in automatic mode. It never types into password fields. Touch your mouse or keyboard and it stops.",
   },
   {
-    q: "What happens after the 7-day trial?",
-    a: "The On-device plan becomes a paid subscription. If you don't subscribe, you can switch to Bring your own key for free at any time.",
+    q: "What leaves my Mac?",
+    a: "With the local model, nothing. With your own key, your request and the text of the window Glint is working in go straight from your Mac to that provider. Glint has no server in between, and saved steps stay on your Mac.",
   },
   {
-    q: "When will I get access?",
-    a: "We invite people from the waitlist in small batches. Confirm your email to hold your spot and we'll send a download link when it's your turn.",
+    q: "When can I get it?",
+    a: "Glint is in a private beta. Join the waitlist and we'll email you a download link when it's your turn.",
   },
 ];
 
@@ -91,20 +113,19 @@ export default function Home() {
       <SiteHeader />
       <main id="main">
         {/* Hero */}
-        <section className="relative overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-96 max-w-3xl rounded-full bg-accent/20 blur-3xl" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+        <section className="relative overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-48 mx-auto h-96 max-w-4xl rounded-full bg-accent/15 blur-3xl" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden /> Private Beta for macOS
+                <span className="h-1.5 w-1.5 rounded-full bg-yellow glint-pulse" aria-hidden /> Private beta for macOS
               </p>
               <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-                Private, on-device AI <span className="text-accent">at your cursor.</span>
+                Tell your Mac what to do. <span className="text-accent">Glint does it.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-8 text-muted">
-                Hold <kbd className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-sm">fn</kbd> and click to ask Glint about
-                the text you selected, a file, or what&apos;s on your screen. Answers show up in the notch, and on the On-device plan nothing ever
-                leaves your Mac.
+                Press <kbd className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-sm text-fg">⌥ Space</kbd> and ask. Glint opens
+                apps, clicks, types and finds files with its own cursor, so you can watch every step. It asks before anything that sends or deletes.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a href="#waitlist" className="rounded-full bg-accent px-6 py-3 text-base font-semibold text-accent-fg shadow-lg shadow-accent/25 hover:opacity-90">
@@ -114,14 +135,14 @@ export default function Home() {
                   How it works
                 </a>
               </div>
-              <p className="mt-4 text-sm text-muted">Free with your own API key · On-device plan free for 7 days</p>
+              <p className="mt-4 text-sm text-muted">Free on a local model · or bring your own Claude, OpenAI or Kimi key</p>
             </div>
-            <HeroMock />
+            <ProductScene />
           </div>
         </section>
 
         {/* How it works */}
-        <Section id="how" eyebrow="How it works" title="Three moves. No new app to switch to." className="bg-subtle/60">
+        <Section id="how" eyebrow="How it works" title="Ask once. Watch it happen." className="bg-subtle/60">
           <ol className="grid gap-6 md:grid-cols-3">
             {steps.map((s) => (
               <li key={s.n} className="rounded-2xl border border-line bg-card p-6">
@@ -133,11 +154,27 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-card p-6 sm:flex-row">
+              <RadialDisc />
+              <div>
+                <h3 className="font-semibold">The radial</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">⌥Space opens it at your cursor. Ask Glint, dictate a request, or start a sticky note.</p>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-line bg-card p-6">
+              <h3 className="font-semibold">The notch tells you where things stand</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">Hover it to see every task, what Glint did, and how long it took.</p>
+              <div className="mt-6">
+                <NotchMoods />
+              </div>
+            </div>
+          </div>
         </Section>
 
         {/* Features */}
-        <Section id="features" eyebrow="Features" title="Built to stay out of your way.">
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <Section id="features" eyebrow="Features" title="An agent that works where you work.">
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
               <li key={f.title} className="rounded-2xl border border-line bg-card p-6">
                 <svg viewBox="0 0 24 24" aria-hidden className="h-7 w-7 text-accent">
@@ -154,13 +191,14 @@ export default function Home() {
         <Section id="beta" eyebrow="Beta" title="What the Beta does, and what it doesn't do yet." className="bg-subtle/60">
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-card p-6">
-              <h3 className="font-semibold">Good at simple, short tasks</h3>
+              <h3 className="font-semibold">Good at</h3>
               <ul className="mt-4 space-y-3 text-muted">
                 {[
-                  "Explain, summarise or rewrite selected text",
-                  "Answer a quick question about what's on screen",
-                  "Find, open or rename a file (always asks before changing anything)",
-                  "Point at where something is on screen",
+                  "Open apps and websites, and get around inside them",
+                  "Write and reply to short emails and messages (you confirm Send)",
+                  "Fill in fields and forms, press shortcuts",
+                  "Find, rename and organise files, run quick terminal jobs",
+                  "Look things up on the web and answer with sources",
                 ].map((t) => (
                   <li key={t} className="flex gap-2">
                     <Check ok />
@@ -173,10 +211,10 @@ export default function Home() {
               <h3 className="font-semibold">Not yet</h3>
               <ul className="mt-4 space-y-3 text-muted">
                 {[
-                  "Long, multi-step jobs or anything that runs for minutes",
-                  "Clicking around apps on your behalf",
-                  "Working across more than two files at once",
-                  "Sending emails or messages for you",
+                  "Apps that hide their buttons from Accessibility (some games and canvases)",
+                  "Seeing images on screen (screenshots for vision models are next)",
+                  "Anything that runs longer than 10 minutes",
+                  "Passwords and payments: never, by design",
                 ].map((t) => (
                   <li key={t} className="flex gap-2">
                     <Check ok={false} />
@@ -184,20 +222,20 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm text-muted">If a task is too big, the notch turns red and Glint tells you, instead of guessing.</p>
+              <p className="mt-4 text-sm text-muted">If a task is beyond it, the notch turns red and Glint says so, instead of guessing.</p>
             </div>
           </div>
         </Section>
 
         {/* Pricing */}
-        <Section id="pricing" eyebrow="Pricing" title="Two simple plans.">
+        <Section id="pricing" eyebrow="Pricing" title="Free while it's in beta.">
           <div className="grid gap-6 md:grid-cols-2">
             <div className="flex flex-col rounded-2xl border border-line bg-card p-6 sm:p-8">
-              <h3 className="text-lg font-semibold">Bring your own key</h3>
-              <p className="mt-1 text-sm text-muted">Use your Anthropic, OpenAI or Kimi API key.</p>
+              <h3 className="text-lg font-semibold">On your Mac</h3>
+              <p className="mt-1 text-sm text-muted">A local model through Ollama.</p>
               <p className="mt-6 text-4xl font-semibold">Free</p>
               <ul className="mt-6 space-y-3 text-sm text-muted">
-                {["All Glint features", "Requests go directly from your Mac to your provider", "You pay your provider for usage"].map((t) => (
+                {["Nothing leaves your Mac", "Works offline", "Best for quick, simple tasks"].map((t) => (
                   <li key={t} className="flex gap-2">
                     <Check ok />
                     {t}
@@ -206,14 +244,14 @@ export default function Home() {
               </ul>
             </div>
             <div className="relative flex flex-col rounded-2xl border-2 border-accent bg-card p-6 sm:p-8">
-              <span className="absolute -top-3 right-6 rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-fg">Most private</span>
-              <h3 className="text-lg font-semibold">On-device</h3>
-              <p className="mt-1 text-sm text-muted">A local model that runs entirely on your Mac.</p>
+              <span className="absolute -top-3 right-6 rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-accent-fg">Most capable</span>
+              <h3 className="text-lg font-semibold">Your own key</h3>
+              <p className="mt-1 text-sm text-muted">Claude, OpenAI or Kimi, billed by them.</p>
               <p className="mt-6 text-4xl font-semibold">
-                7 days free <span className="text-base font-normal text-muted">then paid</span>
+                Free <span className="text-base font-normal text-muted">during the beta</span>
               </p>
               <ul className="mt-6 space-y-3 text-sm text-muted">
-                {["Prompts, files and screenshots stay on your Mac", "Works offline after the model downloads", "No API key needed", "Price announced before your trial ends"].map((t) => (
+                {["Claude Auto picks Haiku, Sonnet or Opus per task", "Saved steps replay repeat tasks with no tokens", "Requests go straight to your provider"].map((t) => (
                   <li key={t} className="flex gap-2">
                     <Check ok />
                     {t}
@@ -222,15 +260,16 @@ export default function Home() {
               </ul>
             </div>
           </div>
+          <p className="mt-6 text-sm text-muted">A paid Pro plan comes after the beta. Beta users hear the price first.</p>
         </Section>
 
         {/* Privacy */}
-        <Section id="privacy" eyebrow="Privacy" title="Your prompts, files and screenshots stay on your Mac." className="bg-subtle/60">
+        <Section id="privacy" eyebrow="Privacy" title="Glint has no server between you and your model." className="bg-subtle/60">
           <div className="grid gap-6 md:grid-cols-3">
             {[
-              { t: "Processed locally", b: "On the On-device plan the model runs on your Mac's Neural Engine and GPU. Nothing to upload." },
-              { t: "No content on our servers", b: "We never receive what you ask or what Glint reads. Only anonymous counts and licence checks." },
-              { t: "You're in control", b: "File changes always ask first. Delete your account and data from the app or by emailing us." },
+              { t: "Local means local", b: "With Ollama, the model runs on your Mac. Your requests and what Glint reads never leave it." },
+              { t: "Your key, your provider", b: "With your own key, requests go from your Mac straight to Claude, OpenAI or Kimi. Never through us." },
+              { t: "You're in control", b: "Changes ask first, risky steps always ask, and saved steps can be cleared in Settings at any time." },
             ].map((x) => (
               <div key={x.t} className="rounded-2xl border border-line bg-card p-6">
                 <h3 className="font-semibold">{x.t}</h3>
@@ -266,7 +305,7 @@ export default function Home() {
                 Get Glint on your Mac.
               </h2>
               <p className="mt-4 max-w-md leading-7 text-muted">
-                We&apos;re letting people in a few at a time. Tell us a little about your Mac so we can send the right model, and we&apos;ll email
+                We&apos;re letting people in a few at a time. Tell us a little about your Mac and what you&apos;d have Glint do, and we&apos;ll email
                 your invite when it&apos;s ready.
               </p>
             </div>

@@ -13,12 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Glint is a private, on-device AI companion at your cursor. Hold Fn and click to ask about selected text, files or your screen, and watch the result in the notch.";
+  "Glint is an AI agent for your Mac. Press ⌥Space and tell it what to do: it opens apps, clicks, types and finds files with its own cursor, and asks before anything risky. Runs on a local model or your own API key.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://glint.saurabhsen.com"),
   title: {
-    default: "Glint: private, on-device AI at your cursor",
+    default: "Glint: tell your Mac what to do",
     template: "%s · Glint",
   },
   description,
@@ -26,22 +26,20 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Glint",
-    title: "Glint: private, on-device AI at your cursor",
+    title: "Glint: tell your Mac what to do",
     description,
     url: "/",
   },
   twitter: {
     card: "summary",
-    title: "Glint: private, on-device AI at your cursor",
+    title: "Glint: tell your Mac what to do",
     description,
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfbfd" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090f" },
-  ],
+  themeColor: "#0b1012",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

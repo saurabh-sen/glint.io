@@ -28,9 +28,10 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-4">
           <Link href="/#how" className="hidden px-2 py-1 text-muted hover:text-fg sm:inline">How it works</Link>
+          <Link href="/#features" className="hidden px-2 py-1 text-muted hover:text-fg sm:inline">Features</Link>
           <Link href="/#pricing" className="hidden px-2 py-1 text-muted hover:text-fg sm:inline">Pricing</Link>
           <Link href="/#faq" className="hidden px-2 py-1 text-muted hover:text-fg sm:inline">FAQ</Link>
-          <Link href="/#waitlist" className="rounded-full bg-fg px-3.5 py-1.5 font-medium text-bg hover:opacity-90">
+          <Link href="/#waitlist" className="rounded-full bg-accent px-3.5 py-1.5 font-medium text-accent-fg hover:opacity-90">
             Join the Beta
           </Link>
         </nav>
@@ -45,7 +46,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:px-6">
         <div className="flex items-center gap-3">
           <Logo className="text-fg" />
-          <span>Private, on-device AI at your cursor.</span>
+          <span>Tell your Mac what to do.</span>
         </div>
         <nav aria-label="Legal" className="flex gap-4">
           <Link href="/privacy" className="hover:text-fg">Privacy</Link>

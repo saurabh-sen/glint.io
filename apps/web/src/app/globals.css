@@ -2,41 +2,24 @@
 @import "@glint/design/tokens.css";
 @import "@glint/design/glass.css";
 
-/* Site tokens, mapped onto the Glint design system (packages/design). */
+/* Site tokens, mapped onto the Glint design system (packages/design). Dark only, like the app: ink surfaces,
+   the notch's black, cyan for action and yellow for work in progress. */
 
 :root {
-  --bg: var(--glint-paper-1);
-  --fg: var(--glint-paper-text);
-  --muted: var(--glint-paper-muted);
-  --card: var(--glint-paper-0);
-  --subtle: var(--glint-paper-2);
-  --line: var(--glint-paper-line);
-  --accent: var(--glint-cyan-ink);
-  --accent-fg: #ffffff;
-  --accent-soft: #dff6f9;
-  --brand-yellow: var(--glint-yellow);
-  --ok: #16a34a;
-  --warn: #ca8a04;
-  --bad: #dc2626;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--glint-ink-1);
-    --fg: var(--glint-ink-text);
-    --muted: var(--glint-ink-muted);
-    --card: var(--glint-ink-2);
-    --subtle: var(--glint-ink-3);
-    --line: var(--glint-ink-line);
-    --accent: var(--glint-cyan);
-    --accent-fg: var(--glint-on-cyan);
-    --accent-soft: #0f2a2f;
-    --ok: #22c55e;
-    --warn: #eab308;
-    --bad: #f87171;
-    color-scheme: dark;
-  }
+  --bg: var(--glint-ink-1);
+  --fg: var(--glint-ink-text);
+  --muted: var(--glint-ink-muted);
+  --card: var(--glint-ink-2);
+  --subtle: #0e1517;
+  --line: var(--glint-ink-line);
+  --accent: var(--glint-cyan);
+  --accent-fg: var(--glint-on-cyan);
+  --accent-soft: #0f2a2f;
+  --brand-yellow: var(--glint-yellow-light);
+  --ok: var(--glint-ok);
+  --warn: var(--glint-warn);
+  --bad: var(--glint-bad);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -52,6 +35,7 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-yellow: var(--brand-yellow);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -80,4 +64,204 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .glint-pulse { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Product scene (components/landing/product-scene.tsx): the desktop app's windows, drawn with its own styles
+ * (apps/desktop/src/styles.css). Laid out on a 640 × 400 design grid; --u is one design pixel, so the whole Mac
+ * screen scales with its frame.
+ * ------------------------------------------------------------------------------------------------------------ */
+.ps-frame { container-type: inline-size; width: 100%; }
+.ps-screen {
+  --u: calc(100cqw / 640);
+  --cyan: var(--glint-cyan);
+  --yellow: var(--glint-yellow-light);
+  position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; isolation: isolate;
+  border-radius: calc(14 * var(--u)); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), sans-serif; color: var(--glint-ink-text);
+  background:
+    radial-gradient(60% 50% at 78% 18%, rgba(36, 200, 219, 0.28), transparent 70%),
+    radial-gradient(50% 45% at 12% 90%, rgba(255, 193, 49, 0.14), transparent 70%),
+    linear-gradient(140deg, #16252d 0%, #2d4652 48%, #1a262c 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+.ps-menubar {
+  position: absolute; inset: 0 0 auto; height: calc(22 * var(--u)); display: flex; align-items: center; gap: calc(13 * var(--u));
+  padding: 0 calc(12 * var(--u)); font-size: calc(9.5 * var(--u)); color: rgba(255, 255, 255, 0.82);
+  background: rgba(10, 16, 18, 0.35); backdrop-filter: blur(12px);
+}
+.ps-spacer { flex: 1; }
+
+/* notch island */
+.ps-island {
+  --glow: rgba(36, 200, 219, 0.85); --glow2: rgba(255, 217, 122, 0.8);
+  position: absolute; z-index: 5; top: 0; left: 50%; width: calc(124 * var(--u)); height: calc(22 * var(--u)); translate: -50% 0;
+  border-radius: 0 0 calc(10 * var(--u)) calc(10 * var(--u));
+  transition: width 0.42s var(--glint-spring), height 0.42s var(--glint-spring), border-radius 0.42s var(--glint-spring);
+}
+.ps-island.mood-working { --glow: rgba(36, 200, 219, 0.9); --glow2: rgba(36, 200, 219, 0.9); }
+.ps-island.mood-attention { --glow: rgba(255, 170, 40, 1); --glow2: rgba(255, 170, 40, 1); }
+.ps-island.open { width: calc(340 * var(--u)); height: calc(132 * var(--u)); border-radius: 0 0 calc(20 * var(--u)) calc(20 * var(--u)); }
+.ps-island-glow {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--glow) 50%, var(--glow2)), calc(-5 * var(--u)) calc(2 * var(--u)) calc(12 * var(--u)) 0 var(--glow),
+    calc(5 * var(--u)) calc(2 * var(--u)) calc(12 * var(--u)) 0 var(--glow2),
+    0 0 calc(26 * var(--u)) calc(4 * var(--u)) color-mix(in srgb, color-mix(in srgb, var(--glow) 50%, var(--glow2)) 40%, transparent);
+  animation: ps-breathe 3.2s ease-in-out infinite alternate;
+}
+.ps-island.mood-working .ps-island-glow { animation-duration: 2s; }
+.ps-island.mood-attention .ps-island-glow { animation-duration: 0.75s; }
+@keyframes ps-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+.ps-island-body { position: absolute; inset: 0; background: #000; border-radius: inherit; overflow: hidden; }
+.ps-island-compact { height: 100%; display: flex; align-items: center; justify-content: center; font-size: calc(8.5 * var(--u)); }
+.ps-working { color: #7fe3ef; }
+.ps-island-panel { padding: calc(28 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)); animation: ps-fade 0.3s ease 0.12s both; }
+@keyframes ps-fade { from { opacity: 0; transform: translateY(calc(-6 * var(--u))); } }
+.ps-sec { display: flex; justify-content: space-between; font-size: calc(7.5 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--glint-ink-muted); }
+.ps-sec-gap { margin-top: calc(9 * var(--u)); }
+.ps-count { display: inline-flex; align-items: center; gap: calc(4 * var(--u)); }
+.ps-trow { display: flex; align-items: center; gap: calc(8 * var(--u)); margin-top: calc(6 * var(--u)); }
+.ps-tmain { flex: 1; min-width: 0; }
+.ps-t { font-size: calc(10 * var(--u)); color: #fff; }
+.ps-s { font-size: calc(8.5 * var(--u)); color: var(--glint-ink-muted); margin-top: calc(1 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-meta { font-size: calc(8 * var(--u)); color: var(--glint-ink-muted); }
+.ps-dot { display: inline-block; width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; flex: none; }
+.ps-dot.green { background: var(--glint-ok); box-shadow: 0 0 calc(7 * var(--u)) var(--glint-ok); }
+.ps-dot.amber { background: #ffaa28; box-shadow: 0 0 calc(7 * var(--u)) #ffaa28; }
+.ps-bang {
+  display: grid; place-items: center; width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; flex: none; font-style: normal;
+  background: #ffaa28; color: #1d1200; font-weight: 800; font-size: calc(8 * var(--u)); box-shadow: 0 0 calc(9 * var(--u)) rgba(255, 170, 40, 0.8);
+}
+.ps-btn {
+  font-size: calc(8.5 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)); border-radius: calc(7 * var(--u));
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.06);
+}
+.ps-btn.primary { background: linear-gradient(135deg, #3ad6e8, var(--cyan)); color: #04161a; font-weight: 600; border-color: transparent; }
+
+/* app window */
+.ps-window {
+  position: absolute; left: calc(70 * var(--u)); top: calc(54 * var(--u)); width: calc(430 * var(--u)); height: calc(262 * var(--u));
+  border-radius: calc(10 * var(--u)); overflow: hidden; background: #1c2124; border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 calc(18 * var(--u)) calc(46 * var(--u)) rgba(0, 0, 0, 0.45);
+}
+.ps-titlebar {
+  height: calc(30 * var(--u)); display: flex; align-items: center; gap: calc(10 * var(--u)); padding: 0 calc(10 * var(--u));
+  background: #262c30; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: calc(9.5 * var(--u));
+}
+.ps-lights { display: flex; gap: calc(5 * var(--u)); }
+.ps-lights i { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; background: #ff5f57; }
+.ps-lights i:nth-child(2) { background: #febc2e; }
+.ps-lights i:nth-child(3) { background: #28c840; }
+.ps-wtitle { flex: 1; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.ps-reply { padding: calc(3 * var(--u)) calc(9 * var(--u)); border-radius: calc(6 * var(--u)); color: rgba(255, 255, 255, 0.8); transition: background 0.2s; }
+.ps-reply.hover { background: rgba(255, 255, 255, 0.12); }
+.ps-mail { padding: calc(14 * var(--u)) calc(16 * var(--u)); font-size: calc(9.5 * var(--u)); }
+.ps-from { display: flex; gap: calc(9 * var(--u)); align-items: center; }
+.ps-from b { display: block; font-size: calc(10 * var(--u)); }
+.ps-from span { color: var(--glint-ink-muted); }
+.ps-avatar {
+  display: grid; place-items: center; width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%;
+  background: #6b5bd6; color: #fff !important; font-weight: 600;
+}
+.ps-compose {
+  margin-top: calc(14 * var(--u)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: calc(8 * var(--u)); background: #15191b;
+  animation: ps-fade 0.25s ease both;
+}
+.ps-field { padding: calc(6 * var(--u)) calc(10 * var(--u)); border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.ps-field span { color: var(--glint-ink-muted); margin-right: calc(4 * var(--u)); }
+.ps-body { min-height: calc(74 * var(--u)); padding: calc(9 * var(--u)) calc(10 * var(--u)); line-height: 1.5; }
+.ps-caret {
+  display: inline-block; width: 1px; height: 1.1em; margin-left: 1px; vertical-align: text-bottom; background: currentColor;
+  animation: ps-blink 1s steps(1) infinite;
+}
+@keyframes ps-blink { 50% { opacity: 0; } }
+
+/* chat pill */
+.ps-pill {
+  position: absolute; z-index: 4; left: 50%; bottom: calc(22 * var(--u)); width: calc(330 * var(--u)); translate: -50% 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(7 * var(--u)); padding: calc(8 * var(--u)) calc(9 * var(--u)) calc(6 * var(--u));
+  background: rgba(17, 24, 26, 0.92); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: calc(16 * var(--u));
+  box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: opacity 0.3s ease, transform 0.34s cubic-bezier(0.5, -0.4, 0.7, 0.4);
+}
+.ps-pill.gone { opacity: 0; transform: translateY(calc(-60 * var(--u))) scale(0.4); }
+.ps-pill-logo {
+  width: calc(17 * var(--u)); height: calc(17 * var(--u)); border-radius: 50%; flex: none;
+  background: conic-gradient(from 200deg, var(--cyan), var(--yellow), var(--cyan));
+}
+.ps-pill-text { flex: 1; min-width: 0; font-size: calc(10.5 * var(--u)); white-space: nowrap; overflow: hidden; }
+.ps-pill-mic {
+  display: grid; place-items: center; width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: calc(6 * var(--u));
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--glint-ink-muted);
+}
+.ps-pill-mic svg { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+.ps-pill-hint {
+  flex-basis: 100%; display: flex; gap: calc(5 * var(--u)); align-items: center; padding-top: calc(5 * var(--u)); margin-top: calc(1 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: calc(7.5 * var(--u)); color: var(--glint-ink-muted);
+}
+.ps-pill-hint kbd { font: inherit; padding: 0 calc(3 * var(--u)); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: calc(3 * var(--u)); }
+
+/* companion cursor */
+.ps-cursor {
+  position: absolute; z-index: 6; left: 0; top: 0; width: 0; height: 0;
+  filter: drop-shadow(0 0 calc(8 * var(--u)) rgba(36, 200, 219, 0.55)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+  transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.25s ease;
+}
+.ps-cursor svg { width: calc(16 * var(--u)); height: auto; display: block; translate: -2px -2px; }
+.ps-cursor.hidden { opacity: 0; }
+.ps-cursor.at-pill { transform: translate(calc(330 * var(--u)), calc(352 * var(--u))); }
+.ps-cursor.at-reply { transform: translate(calc(468 * var(--u)), calc(70 * var(--u))); }
+.ps-cursor.at-body { transform: translate(calc(372 * var(--u)), calc(236 * var(--u))); }
+.ps-cursor-label {
+  position: absolute; left: calc(14 * var(--u)); top: calc(18 * var(--u)); white-space: nowrap; font-weight: 600; font-size: calc(8.5 * var(--u));
+  padding: calc(3 * var(--u)) calc(7 * var(--u)); border-radius: 999px; color: var(--glint-on-cyan);
+  background: linear-gradient(135deg, var(--glint-cyan), var(--glint-cyan-strong)); box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.3);
+}
+.ps-ripple {
+  position: absolute; left: calc(-14 * var(--u)); top: calc(-14 * var(--u)); width: calc(28 * var(--u)); height: calc(28 * var(--u));
+  border-radius: 50%; border: 2px solid var(--cyan); animation: ps-ripple 0.6s ease-out forwards;
+}
+@keyframes ps-ripple { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.6); } }
+
+/* radial menu */
+.ps-radial { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+.ps-radial-ring { position: absolute; inset: 0; overflow: visible; }
+.ps-radial-ring path { fill: none; stroke-linecap: round; }
+.ps-arc-track { stroke: rgba(255, 255, 255, 0.1); stroke-width: 2; }
+.ps-arc-base { stroke: var(--glint-cyan); stroke-width: 2.5; filter: drop-shadow(0 0 4px rgba(36, 200, 219, 0.9)) drop-shadow(0 0 10px rgba(36, 200, 219, 0.45)); }
+.ps-arc-run { stroke: var(--glint-yellow-light); stroke-width: 3; stroke-dasharray: 22 78; filter: drop-shadow(0 0 5px rgba(255, 217, 122, 0.95)); animation: ps-arc-run 1.5s linear infinite; }
+@keyframes ps-arc-run { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.ps-disc {
+  position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  background: rgba(16, 21, 24, 0.94); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.ps-disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(120deg, transparent 32%, rgba(255, 255, 255, 0.1) 46%, transparent 58%); }
+.ps-bead {
+  position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--glint-ink-text);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08) 42%, transparent 64%), rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+.ps-bead.active {
+  width: 36px; height: 36px; margin: -18px 0 0 -18px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1) 42%, transparent 64%),
+    radial-gradient(90% 70% at 50% 110%, rgba(36, 200, 219, 0.35), transparent 62%), rgba(36, 200, 219, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 22px rgba(36, 200, 219, 0.45);
+}
+.ps-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+
+/* the notch's moods */
+.ps-moods { display: flex; flex-wrap: wrap; gap: 18px 22px; }
+.ps-moods li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.ps-mood-notch {
+  --g: var(--glint-cyan); width: 46px; height: 14px; border-radius: 0 0 7px 7px; background: #000;
+  box-shadow: 0 0 0 1px var(--g), -3px 1px 8px 0 var(--g), 3px 1px 8px 0 var(--g); animation: ps-breathe 2.4s ease-in-out infinite alternate;
+}
+.ps-mood-notch.amber { --g: #ffaa28; animation-duration: 0.8s; }
+.ps-mood-notch.green { --g: var(--glint-ok); }
+.ps-mood-notch.red { --g: var(--glint-bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-island, .ps-cursor, .ps-pill { transition: none; }
+  .ps-island-glow, .ps-arc-run, .ps-mood-notch, .ps-caret { animation: none; }
 }

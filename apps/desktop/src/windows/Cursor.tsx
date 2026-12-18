@@ -66,8 +66,9 @@ export function CursorWindow() {
       <svg className="companion-arrow" width="26" height="30" viewBox="0 0 26 30" aria-hidden>
         <defs>
           <linearGradient id="glint-cursor" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7cf3ff" />
-            <stop offset="1" stopColor="#a78bfa" />
+            {/* Glint's two brand colours (packages/design): cyan, warming to yellow at the tail. */}
+            <stop offset="0.25" stopColor="#24c8db" />
+            <stop offset="1" stopColor="#ffd97a" />
           </linearGradient>
         </defs>
         <path d="M3 2 L3 24 L9 18.5 L13 27.5 L17 25.8 L13.2 17 L21.5 17 Z" fill="url(#glint-cursor)" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
