@@ -1,0 +1,19 @@
+# Upload only what the website build needs (the repo also holds the Rust desktop app and its builds).
+target
+**/target
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+.git
+.env
+**/.env
+**/.env.*
+!**/.env.example
+*.key
+*.key.pub
+*.pem
+*.p12
+*.dmg
+*.app
+apps/desktop/src-tauri
