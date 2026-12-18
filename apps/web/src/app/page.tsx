@@ -2,6 +2,7 @@ import { NotchMoods, ProductScene, RadialDisc } from "@/components/landing/produ
 import { SiteFooter, SiteHeader } from "@/components/landing/chrome";
 import { WaitlistForm } from "@/components/landing/waitlist-form";
 import type { ReactNode } from "react";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const steps = [
   {
@@ -77,6 +78,26 @@ const faqs = [
   },
 ];
 
+/** Structured data for search engines: a free macOS app, plus the FAQ. */
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    image: `${SITE_URL}/icons/icon-512.png`,
+    applicationCategory: "ProductivityApplication",
+    operatingSystem: "macOS",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  },
+];
+
 function Section({ id, eyebrow, title, children, className = "" }: { id?: string; eyebrow: string; title: string; children: ReactNode; className?: string }) {
   const headingId = id ? `${id}-title` : undefined;
   return (
@@ -110,6 +131,7 @@ export default function Home() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         Skip to content
       </a>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <SiteHeader />
       <main id="main">
         {/* Hero */}

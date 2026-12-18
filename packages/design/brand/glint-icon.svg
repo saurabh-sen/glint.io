@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#17262d"/>
+      <stop offset="1" stop-color="#05090b"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#24c8db" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#24c8db" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#24c8db" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glint" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.28" stop-color="#fff6dc"/>
+      <stop offset="0.55" stop-color="#ffd97a"/>
+      <stop offset="1" stop-color="#24c8db"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="25.6"/></filter>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="20.48" stdDeviation="25.6" flood-color="#000" flood-opacity="0.45"/></filter>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="230.4" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="1021" height="1021" rx="228.9" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+  <circle cx="512" cy="512" r="460.79999999999995" fill="url(#halo)"/>
+  <path d="M512 143.36 C559.9232 464.0768 559.9232 464.0768 880.64 512 C559.9232 559.9232 559.9232 559.9232 512 880.64 C464.0768 559.9232 464.0768 559.9232 143.36 512 C464.0768 464.0768 464.0768 464.0768 512 143.36Z" fill="#24c8db" opacity="0.7" filter="url(#soft)"/>
+  <path d="M512 143.36 C559.9232 464.0768 559.9232 464.0768 880.64 512 C559.9232 559.9232 559.9232 559.9232 512 880.64 C464.0768 559.9232 464.0768 559.9232 143.36 512 C464.0768 464.0768 464.0768 464.0768 512 143.36Z" fill="url(#glint)"/>
+  <path d="M799.5391999999999 150.7328 C811.3356799999999 212.66432 811.3356799999999 212.66432 873.2671999999999 224.4608 C811.3356799999999 236.25728 811.3356799999999 236.25728 799.5391999999999 298.1888 C787.74272 236.25728 787.74272 236.25728 725.8112 224.4608 C787.74272 212.66432 787.74272 212.66432 799.5391999999999 150.7328Z" fill="#ffd97a"/>
+</svg>

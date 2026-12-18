@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,29 +13,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const description =
-  "Glint is an AI agent for your Mac. Press ⌥Space and tell it what to do: it opens apps, clicks, types and finds files with its own cursor, and asks before anything risky. Runs on a local model or your own API key.";
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://glint.saurabhsen.com"),
-  title: {
-    default: "Glint: tell your Mac what to do",
-    template: "%s · Glint",
-  },
-  description,
-  applicationName: "Glint",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: "%s · Glint" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ["AI agent", "Mac", "macOS", "computer use", "automation", "Claude", "Ollama", "local AI", "assistant", "menu bar app"],
+  authors: [{ name: "Glint" }],
+  creator: "Glint",
+  category: "productivity",
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "Glint",
-    title: "Glint: tell your Mac what to do",
-    description,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_TAGLINE,
     url: "/",
+    locale: "en_US",
   },
-  twitter: {
-    card: "summary",
-    title: "Glint: tell your Mac what to do",
-    description,
-  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_TAGLINE },
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
